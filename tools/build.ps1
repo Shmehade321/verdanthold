@@ -17,4 +17,5 @@ $before = Get-Date
 & $godot --path $root --headless --export-release Windows (Join-Path $out 'Verdanthold.exe') *> $log
 $pck = Get-Item (Join-Path $out 'Verdanthold.pck') -ErrorAction SilentlyContinue
 if (-not $pck -or $pck.LastWriteTime -lt $before) { Get-Content $log -Tail 20; throw 'The export did not finish. The log above says why.' }
+Copy-Item (Join-Path $root 'LICENSE'), (Join-Path $root 'THIRD_PARTY.txt') $out
 '{0}  {1:N0} MB' -f $out, ((Get-ChildItem $out -Recurse -File | Measure-Object Length -Sum).Sum / 1MB)

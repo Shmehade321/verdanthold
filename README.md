@@ -1,10 +1,73 @@
 # Verdanthold
 
+![Verdanthold title screen over a village in autumn](docs/images/title.jpg)
+
 A creative building game for Windows. Break and place blocks in an endless world, build houses out of real materials, and furnish them with scanned furniture. There is no health, hunger or damage.
+
+| Guide | What it covers |
+|---|---|
+| [Product](docs/PRODUCT.md) | What the game is, who it is for, every feature and its limits |
+| [Design](docs/DESIGN.md) | How the code works, with diagrams |
+| [Security](docs/SECURITY.md) | What the game touches on your computer, and how to report a problem |
+| [Review scores](docs/IMPROVEMENT.md) | Scores from each review round, and measured speeds |
+
+## Screenshots
+
+All pictures were taken in the game.
+
+### Play
+
+| | |
+|---|---|
+| ![First view of a village with the hotbar and a held brick](docs/images/play.jpg) First view of a new world | ![Two villagers with a dog and a cat](docs/images/people-and-pets.jpg) Villagers and pets |
+| ![View through a hang glider over a valley at sunset](docs/images/glider.jpg) Hang glider | ![Firework above a village at night](docs/images/fireworks.jpg) Fireworks |
+| ![A horse and a cow on grass](docs/images/horse-and-cow.jpg) Farm animals | |
+
+### The world
+
+| | |
+|---|---|
+| ![Valley with maple and cherry woods at sunset](docs/images/sunset-valley.jpg) Sunset over the valley | ![Snowy mountain tops above green hills](docs/images/mountains.jpg) Mountains |
+| ![Flat topped trees in tall dry grass](docs/images/savanna.jpg) Savanna | ![Pink cherry trees over grass](docs/images/cherry.jpg) Cherry grove |
+| ![Village of clay houses by a lake](docs/images/badlands.jpg) Badlands | ![Palm trees on a beach at sunset](docs/images/beach-sunset.jpg) Beach |
+| ![Coral and sunlit sand under water](docs/images/reef.jpg) Coral reef | ![Tall kelp under water](docs/images/kelp.jpg) Kelp forest |
+| ![Dripstone over a lava pool in a dark cave](docs/images/cave.jpg) Cave with lava | ![Tree tops and a distant mountain](docs/images/forest-canopy.jpg) Forest from above |
+
+### Time and weather
+
+| | |
+|---|---|
+| ![Village houses with lit windows at dusk](docs/images/village-dusk.jpg) Dusk | ![Village at night under stars](docs/images/village-night.jpg) Night |
+| ![Village in the rain with wet paving](docs/images/village-rain.jpg) Rain | ![Snow falling on a white plain](docs/images/snowfall.jpg) Snow |
+
+### Furnished rooms
+
+| | |
+|---|---|
+| ![Living room with sofa, stove, bookcase and clock](docs/images/living-room.jpg) Living room | ![Kitchen with cooker, sink and dining table](docs/images/kitchen.jpg) Kitchen |
+| ![Bedroom with bed, chest, desk and lantern](docs/images/bedroom.jpg) Bedroom | ![Study with a desk, computer and bookcase](docs/images/study.jpg) Study |
+| ![Hall with stairs, a lantern and a clock](docs/images/hall.jpg) Hall with stairs | |
+
+### Building and customizing
+
+| | |
+|---|---|
+| ![Inventory page of building blocks with a list of shapes](docs/images/inventory-building.jpg) Blocks, each with its shapes on the right | ![Inventory page of chairs and sofas](docs/images/inventory-furniture.jpg) Furniture |
+| ![Inventory page of doors, wires and pistons](docs/images/inventory-machines.jpg) Machines | ![Inventory page of tools and animals](docs/images/inventory-creatures.jpg) Tools and creatures |
+| ![Builder tools panel](docs/images/builder-tools.jpg) Builder tools and blueprints | ![See-through copy of a house following the crosshair](docs/images/blueprint-preview.jpg) Preview of a copied house before it is placed |
+| ![Map with named regions](docs/images/map.jpg) Map | ![Command box with suggestions](docs/images/commands.jpg) Commands |
+
+### Menus and settings
+
+| | |
+|---|---|
+| ![New world page with name, seed, land and villages](docs/images/new-world.jpg) New world | ![Pause menu](docs/images/pause.jpg) Pause menu |
+| ![Graphics settings](docs/images/settings-graphics.jpg) Graphics | ![Game settings](docs/images/settings-game.jpg) Game |
+| ![Key bindings](docs/images/settings-keys.jpg) Keys | |
 
 ## Play
 
-Run `build\game\Verdanthold.exe`. Nothing needs to be installed. Keep the `.pck` file and the `data_` folder next to it.
+Build the game first, as described under [Build it yourself](#build-it-yourself), then run `build\game\Verdanthold.exe`. Nothing needs to be installed to play. Keep the `.pck` file and the `data_` folder next to the program.
 
 The first start picks a graphics level for your machine. Change it under **Esc, Settings**. Worlds, blueprints and settings are kept in `%APPDATA%\Verdanthold`. Screenshots go to `Pictures\Verdanthold`.
 
@@ -17,18 +80,19 @@ The first start picks a graphics level for your machine. Change it under **Esc, 
 | E | inventory |
 | R | turn furniture |
 | Z, Y | undo, redo |
+| C | zoom |
 | B | builder tools: fill, walls, domes, towers, stack, mirror, copy, blueprints |
 | M, P | map, photo mode |
 | T | commands, such as `/time sunset`, `/weather rain`, `/tp village`. `/help` lists them all |
 | F1, F2, F3, F5, F11 | hide interface, screenshot, details, change view, fullscreen |
 
-Every key can be changed in the settings.
+The controls listed under **Settings, Keys** can all be changed.
 
 ## What is in it
 
 - Seventeen biomes with mountains, rivers, caves, oceans and furnished villages
 - Hundreds of blocks from photographed materials, most with slabs, stairs, walls, columns, beams and panels
-- Over 150 pieces of furniture that can be used: seats, beds, lamps, cupboards that hold items, clocks, televisions, signs, frames for your own screenshots
+- Over 150 pieces of furniture, many of which can be used: seats, beds, lamps, cupboards that hold items, clocks, televisions, signs, frames for your own screenshots
 - Signal machines: wire, repeaters, comparators, observers, plain and sticky pistons, hoppers, dispensers, note blocks, sensors and powered rails
 - Flowing water and lava, falling sand, plants and saplings that grow, weather, day and night
 - Animals, birds, pets and villagers, boats, minecarts, a hang glider and fireworks
@@ -38,6 +102,12 @@ Not included: multiplayer, survival, crafting and other dimensions.
 
 ## Build it yourself
 
-`tools\build.ps1` makes `build\game`. It expects Godot 4.8 .NET and the .NET 10 SDK in `.tools`. The large materials and models are not in this repository. `tools\fetch_assets.py` downloads them from their makers and checks each file.
+`tools\build.ps1` makes `build\game`. It expects Godot 4.8 .NET and the .NET 10 SDK in `.tools`. The large materials and models are not in this repository. `tools\fetch_assets.py` downloads the source files from their makers. It checks the Poly Haven files against their published checksums. The ambientCG files are downloaded over HTTPS without a checksum. The asset steps are described in [Design](docs/DESIGN.md#assets).
 
-Credits and licences are in [THIRD_PARTY.txt](THIRD_PARTY.txt). Review scores are in [docs/IMPROVEMENT.md](docs/IMPROVEMENT.md).
+## Licence
+
+Copyright (C) 2026 Shmehade321.
+
+Verdanthold is free software. You can use, share and change it under the [GNU General Public License, version 3](LICENSE) or, at your option, any later version. If you distribute it or a changed version, you must keep the copyright notices, use the same licence, and make your source code available. It comes without any warranty.
+
+The engine, fonts, materials and models are the work of others and keep their own licences, listed in [THIRD_PARTY.txt](THIRD_PARTY.txt).

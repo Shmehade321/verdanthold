@@ -12,13 +12,19 @@ Never add Claude, Claude Code, claude.ai or Anthropic signatures anywhere in thi
 
 Before every push, check with `git log --format='%an %ae %cn %ce %B' | grep -iE 'claude|anthropic'`. It must print nothing.
 
-## Private email
+## Private identity
 
-Commit only with the owner's GitHub noreply address. In a fresh clone, set it before the first commit:
+Commit only with the owner's GitHub login and noreply address. In a fresh clone, set both before the first commit:
+
+`git config user.name Shmehade321`
 
 `git config user.email 40319670+Shmehade321@users.noreply.github.com`
 
-Never write a personal email address in a commit, file or pull request.
+Never write a real name, personal email address, PC name or user folder path in a commit, file, screenshot or pull request.
+
+## Licence
+
+The project is under GPL-3.0-or-later, copyright Shmehade321. Only add code and assets whose licences allow that, and list them in `THIRD_PARTY.txt`.
 
 ## Branches
 
