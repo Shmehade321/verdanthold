@@ -152,7 +152,7 @@ Packs, models and icons are made from the downloads and are not in the repositor
 
 ## Checks
 
-`src/Dev/ProbeTests.cs` plays the game and checks it in 12 groups: moving, building, shapes, furniture, signals, fluids, nature, builder tools, saving, riding, screens and commands. A run starts the game with `--probe` and a list of steps:
+`src/Dev/ProbeTests.cs` plays the game and checks it in 13 groups: moving, building, shapes, furniture, signals, fluids, nature, builder tools, saving, riding, screens, commands and leaving a world. A run starts the game with `--probe` and a list of steps:
 
 ```powershell
 Godot_v4.8-stable_mono_win64_console.exe --path . --windowed -- "--probe=new:7,flat;tests:build"

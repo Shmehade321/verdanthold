@@ -114,6 +114,9 @@ public sealed partial class Puppet : Node3D
     public void Light(Vector4 l) => skin.SetInstanceShaderParameter("lit", l);
     public void Shadow(bool on) => skin.CastShadow = on ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off;
     public void Dye(Color c) => skin.SetInstanceShaderParameter("dye", new Vector3(c.R, c.G, c.B));
+    float owed;
+    /// <summary>Moves the limbs less often when the creature is far off or behind the camera. The skipped time is made up on the next move.</summary>
+    public void PoseFar(float dt, float speed, float dist, bool seen, int turn) { owed += dt; int every = !seen ? 8 : dist < 16 ? 1 : dist < 34 ? 2 : 3; if (turn % every != 0) return; Pose(Math.Min(owed, .15f), speed); owed = 0; }
     public void Pose(float dt, float speed)
     {
         t += dt; amt = Mathf.Lerp(amt, Math.Clamp(speed / (R.Human ? 3.2f : R.Speed * 1.6f), 0, 1.35f), 1 - MathF.Exp(-9 * dt)); float leg = R.Human ? .85f : R.Biped ? .12f : R.FrontAt.Y; Phase += dt * speed / Math.Max(.1f, leg) * 1.75f; float s = MathF.Sin(Phase), c = MathF.Cos(Phase); float breathe = MathF.Sin(t * 1.7f) * .006f;
