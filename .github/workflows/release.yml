@@ -1,0 +1,90 @@
+# When main gets a version that is not published yet, builds its files and puts them in a draft release.
+# A draft is invisible to players. Publishing needs the signing key, which is not on GitHub: see docs/RELEASING.md.
+name: Release
+on:
+  push:
+    branches: [main]
+permissions: {}
+concurrency:
+  group: release
+jobs:
+  build:
+    name: Build
+    runs-on: windows-2025
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Is this version new?
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = [regex]::Match([IO.File]::ReadAllText("$PWD\project.godot"), 'config/version="(\d+\.\d+\.\d+)"').Groups[1].Value
+          if (-not $v) { throw 'project.godot has no version like 1.2.3' }
+          $known = gh api --paginate "repos/$env:GITHUB_REPOSITORY/tags" --jq '.[].name'
+          if ($LASTEXITCODE) { throw 'The published versions could not be read' }
+          if ("v$v" -in $known) { "$v is already published, so there is nothing to build." } else { "$v is new."; "version=$v" >> $env:GITHUB_OUTPUT }
+      # everything is downloaded fresh here, so nothing that a pull request left in a cache can get into a release
+      - name: Get the engine, the SDK, the art and Inno Setup
+        if: steps.version.outputs.version
+        run: tools\setup.ps1
+      - name: Compile and check
+        if: steps.version.outputs.version
+        run: tools\test.ps1
+      - name: Build the installers
+        if: steps.version.outputs.version
+        run: tools\release.ps1
+      - name: Install it, run it and remove it
+        if: steps.version.outputs.version
+        run: tools\try_installer.ps1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.version.outputs.version
+        with:
+          name: release
+          path: build/release
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+  # the only job that may write, and it runs none of the project's own code
+  draft:
+    name: Draft
+    needs: build
+    if: needs.build.outputs.version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: release
+      - name: Record where these files come from
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            release/*.exe
+            release/update.json
+      - name: Put them in a draft release
+        run: |
+          for id in $(gh api "repos/$GH_REPO/releases?per_page=50" --jq '.[] | select(.draft and (.tag_name | startswith("v"))) | .id'); do
+            echo "Replacing an older draft"
+            gh api -X DELETE "repos/$GH_REPO/releases/$id"
+          done
+          gh release create "v$VERSION" --draft --target "$GITHUB_SHA" --title "Verdanthold $VERSION" --notes-file release/notes.md release/*.exe release/update.json
+          echo "Version $VERSION is ready to be checked, signed and published with \`pwsh tools\\publish.ps1\`." >> "$GITHUB_STEP_SUMMARY"

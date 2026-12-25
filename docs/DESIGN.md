@@ -149,11 +149,11 @@ flowchart LR
     G -->|release.ps1| L[build/release]
 ```
 
-Packs, models and icons are made from the downloads and are not in the repository. The script does not fetch the fish model, which comes from the Khronos glTF sample assets. Sounds and music are made by the script and are included.
+Packs, models and icons are made from the downloads and are not in the repository. `tools\setup.ps1` downloads them finished, as one file, so building the game does not need these steps. `fetch_assets.py` checks the Poly Haven files against their published checksums. The ambientCG files are downloaded over HTTPS without a checksum. The script does not fetch the fish model, which comes from the Khronos glTF sample assets. Sounds and music are made by the script and are included.
 
 ## Checks
 
-`src/Dev/ProbeTests.cs` plays the game and checks it in 15 groups: moving, building, shapes, furniture, signals, fluids, nature, builder tools, saving, riding, screens, commands, leaving a world, updates and the way placed things face. A run starts the game with `--probe` and a list of steps:
+`src/Dev/ProbeTests.cs` plays the game and checks it in 15 groups: moving, building, shapes, furniture, signals, fluids, nature, builder tools, saving, riding, screens, commands, leaving a world, updates and the way placed things face. `pwsh tools\test.ps1` runs all of them without a window in a minute or two, and GitHub does the same for every pull request. A single run starts the game with `--probe` and a list of steps:
 
 ```powershell
 Godot_v4.8-stable_mono_win64_console.exe --path . --windowed -- "--probe=new:7,flat;tests:build"

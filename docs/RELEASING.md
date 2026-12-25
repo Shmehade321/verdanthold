@@ -1,15 +1,20 @@
 # Releases
 
-How a new version reaches players.
+How a new version reaches players. GitHub checks and builds it. One command on the owner's computer signs and publishes it.
 
 ```mermaid
 flowchart LR
-    V[Raise the version<br/>and write CHANGELOG.md] --> M[Merge into main]
-    M --> R[tools/release.ps1]
-    R --> S[Setup<br/>whole game]
-    R --> U[Update<br/>without Art.pck]
-    R --> N[update.json<br/>and signature]
-    S & U & N --> G[GitHub release]
+    V[Raise the version<br/>and write CHANGELOG.md] --> PR[Pull request]
+    PR -->|Checks must pass| M[Merge into development,<br/>then main]
+    subgraph GH[GitHub]
+        M --> B[Compile, check,<br/>build, try the installer]
+        B --> D[Draft release<br/>and proof of origin]
+    end
+    subgraph PC[Owner's computer]
+        D --> P[tools/publish.ps1<br/>verify, sign, publish]
+        K[(Signing key)] --> P
+    end
+    P --> G[GitHub release]
     G -->|first download| P1[New player]
     G -->|button on the start screen| P2[Installed game]
 ```
@@ -18,20 +23,52 @@ flowchart LR
 
 1. Raise `config/version` in `project.godot`. Always use three numbers, such as `1.0.1`.
 2. Add a part for that version to `CHANGELOG.md`. Its lines are shown to players inside the game.
-3. Run the automatic checks, and merge into `main`.
-4. Run `pwsh tools\release.ps1`. It needs PowerShell 7 and Inno Setup 7 in `.tools\inno`. The files appear in `build\release`.
-5. Install the new Setup file once and look at it.
-6. Run the publishing command that the script prints. Installed games offer the update the next time they start.
+3. Merge into `development`, then `main`. GitHub runs the checks on both pull requests.
+4. Wait until the [Release run](https://github.com/Shmehade321/verdanthold/actions/workflows/release.yml) is green. It leaves a draft that players cannot see. To look at it first, download Setup from the draft.
+5. Run `pwsh tools\publish.ps1`. It shows the version and its notes, and asks before it publishes.
 
-Upload all four files. A release without `update.json` and `update.json.sig` stops installed games from finding updates until the next complete release. Do not mark a finished version as a pre-release, because GitHub then leaves it out of the latest release.
+Merging into `main` without raising the version builds nothing.
+
+## What happens on GitHub
+
+| Workflow | Runs when | What it does | What it may do |
+|---|---|---|---|
+| [Checks](../.github/workflows/checks.yml) | a pull request is opened or changed | Compiles the game and runs every automatic check | Read this repository |
+| [Release](../.github/workflows/release.yml), Build | `main` changes and its version is new | Repeats the checks, builds Setup, Update and `update.json`, installs the game, runs it, updates it and removes it | Read this repository |
+| Release, Draft | after Build | Records which commit and workflow the files come from, and puts them in a draft | Write releases. It runs none of the project's own code |
+
+## What publish.ps1 checks
+
+It stops before signing unless all of this is true:
+
+- there is exactly one draft, and its commit is on `main`
+- GitHub's proof of origin says that these exact files were built by the Release workflow from that commit
+- `update.json` describes the two installers, by size and SHA-256
+- the version is newer than the published one
+
+After signing it compares the draft with the checked files once more, publishes it, and downloads the notice the way an installed game does. `-CheckOnly` does everything up to the signature.
+
+It needs PowerShell 7 and the GitHub command line tool `gh`, signed in.
 
 ## Small and full updates
 
 `Art.pck` holds the materials, models and icons, most of the game's size. The notice carries its SHA-256. A game with the same art downloads the small Update file, and any other game downloads the full Setup file.
 
+### When the art changes
+
+GitHub does not make the art. It downloads the finished file from a release of its own, named after the start of its checksum in `tools/art.sha256`. That release is marked as a pre-release, so the updater ignores it. After changing materials, models or icons:
+
+1. Run `pwsh tools\build.ps1`. It prints the new checksum.
+2. Put the checksum in `tools\art.sha256`.
+3. Upload the file, with the first eight characters of the checksum in place of `XXXXXXXX`:
+
+```powershell
+gh release create art-XXXXXXXX build\game\Art.pck --prerelease --title "Art XXXXXXXX" --notes "Used to build the game. Players do not need this file."
+```
+
 ## The signing key
 
-Installed games accept only updates signed with the project's private key. It is in `.tools\signing\update.key`, which Git ignores, and it is locked to the Windows account that made it.
+Installed games accept only updates signed with the project's private key. It is in `.tools\signing\update.key`, which Git ignores, and it is locked to the Windows account that made it. It is never stored on GitHub, not even as a secret.
 
 **Keep a backup.** Without the key, no installed game can be updated from inside the game again, and every player would have to download Setup by hand. This saves a copy protected by a password you choose:
 

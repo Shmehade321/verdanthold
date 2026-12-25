@@ -118,5 +118,10 @@ flowchart LR
 
 ## Repository protection
 
-- `main` and `development` cannot be force pushed or deleted, and change only through pull requests. This applies to the owner too.
+- `main` and `development` cannot be force pushed or deleted, and change only through pull requests whose checks have passed. This applies to the owner too.
+- Published version tags cannot be moved or deleted, and the files of a published release cannot be exchanged.
+- Workflows for pull requests can only read this repository, which is public anyway. There are no secrets on GitHub that they could reach. Pull requests from people outside the project run only after the owner has allowed it.
+- Actions from other projects are pinned to an exact commit, and tools to a checksum.
+- Release files are built by GitHub from `main` and carry a proof of origin. Anyone can check a download with `gh attestation verify FILE -R Shmehade321/verdanthold`. Version 1.0.1 and older were built on the owner's computer and have no such proof.
+- Signing and publishing happen on the owner's computer, where the key is. See [Releases](RELEASING.md).
 - GitHub secret scanning, push protection, Dependabot alerts and private vulnerability reports are on.
