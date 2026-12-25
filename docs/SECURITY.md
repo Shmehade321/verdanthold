@@ -2,15 +2,15 @@
 
 ## Reporting a problem
 
-Please report security problems privately, not in a public issue: open the [Security tab](https://github.com/Shmehade321/verdanthold/security) and choose **Report a vulnerability**. Say what you did, what happened, and which commit you used.
+Please report security problems privately, not in a public issue: open the [Security tab](https://github.com/Shmehade321/verdanthold/security) and choose **Report a vulnerability**. Say what you did, what happened, and which version you used. It is shown under **Settings, Game**.
 
-Fixes are made on the newest version. Older commits are not patched.
+Fixes are made on the newest version. Older versions are not patched.
 
 ## What the game does and does not do
 
-- **No network code.** Nothing in `src/` opens a connection. There are no accounts, telemetry, ads or updates.
-- **No other programs.** The game does not start other programs or open links.
-- **No admin rights.** It has no installer and does not ask for administrator rights.
+- **One connection.** When the start screen opens, the game asks this project's GitHub releases whether a newer version is out. Like any website, GitHub sees the player's internet address. The game sends only its name, no version and nothing about the player. The check can be turned off under **Settings, Game**. There are no accounts, telemetry or ads.
+- **One other program.** The game starts an update's installer after the player presses **Download and install** and the file has passed the checks below. In a copy that was not installed, the button opens the releases page in the browser instead.
+- **No admin rights.** The installer works for one Windows account and does not ask for administrator rights.
 - **No personal data is collected.** Saves hold worlds, blueprints and options. They stay on the computer.
 - **Careful deleting.** Worlds and blueprints deleted in the game go to the Recycle Bin.
 
@@ -22,7 +22,7 @@ flowchart LR
         subgraph F[Game folder]
             EXE[Verdanthold.exe<br/>Godot runtime]
             DATA[data_ folder<br/>game code and .NET]
-            PCK[Verdanthold.pck<br/>art and scenes]
+            PCK[Verdanthold.pck, Art.pck<br/>scenes and art]
         end
         subgraph U["%APPDATA%\Verdanthold"]
             W[worlds]
@@ -38,7 +38,7 @@ flowchart LR
         EXE -->|saves screenshots| P
         P -->|pictures for photo frames| EXE
     end
-    NET((Internet)) -. no connection .- EXE
+    NET((GitHub releases)) -->|signed update notice,<br/>checked installer| EXE
 ```
 
 | File | How it is read | If it is damaged or hostile |
@@ -48,7 +48,7 @@ flowchart LR
 | `*.vbp` blueprints | Read field by field. The size is checked against the builder limit and unknown furniture is skipped | A message says it could not be opened |
 | `settings.json` | Parsed as JSON into fixed fields | The file is ignored and the default options are used |
 | Pictures in photo frames | Read by Godot's image loader, only from `Pictures\Verdanthold` and only `.png` | A picture that cannot be read is not shown |
-| `Verdanthold.exe`, `.pck`, `data_` folder | They are the program | **Treat them as a program.** Anyone who can replace them can change what the game does |
+| `Verdanthold.exe`, `.pck` files, `data_` folder | They are the program | **Treat them as a program.** Anyone who can replace them can change what the game does |
 
 None of the save files can hold code. They are not encrypted or signed, so a player can edit their own worlds. The readers were written for the game's own files and have not been tested against deliberately harmful ones, so open worlds and blueprints only from people you trust.
 
@@ -69,6 +69,32 @@ sequenceDiagram
 
 Columns, blueprints and settings are also written to a temporary file and then renamed. They have no backup copy.
 
+## Updates
+
+An update is trusted because of its signature, not because of where it was downloaded.
+
+```mermaid
+sequenceDiagram
+    participant P as Player
+    participant G as Game
+    participant H as GitHub releases
+    participant I as Installer
+    G->>H: is there an update notice?
+    H-->>G: update.json and its signature
+    G->>G: check the signature with the built-in public key
+    G->>P: show the version and what changed
+    P->>G: Download and install
+    G->>H: fetch the installer
+    G->>G: check size and SHA-256 against the notice
+    G->>I: start it and close
+    I->>P: replace the program files and open the new version
+```
+
+- The notice is signed with ECDSA P-256. The private key is not in this repository or on GitHub, so someone who took over the GitHub account could not make installed games accept a false update.
+- A notice for the same or an older version is ignored.
+- A file that does not match is deleted and never started. It is checked again right before it starts.
+- The signature protects updates only. The first download is protected by HTTPS and by GitHub, so get it from the releases page of this repository.
+
 ## Developer options
 
 The program accepts options after `--` on its command line, such as `--probe`, which play test steps and write pictures to a chosen folder. They run with the player's own rights and only when someone starts the program with them.
@@ -87,7 +113,8 @@ flowchart LR
 
 - The engine runtime is shipped unchanged.
 - Every asset is listed with its licence in [THIRD_PARTY.txt](../THIRD_PARTY.txt).
-- The program is not signed. Windows or an antivirus may ask before the first start. Build it from this source if you want to be certain of what you run.
+- The installer is made with [Inno Setup](https://jrsoftware.org/isinfo.php).
+- The program and the installer have no Windows code signing certificate. Windows or an antivirus may ask before the first start. Build it from this source if you want to be certain of what you run.
 
 ## Repository protection
 

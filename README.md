@@ -67,7 +67,13 @@ All pictures were taken in the game.
 
 ## Play
 
-Build the game first, as described under [Build it yourself](#build-it-yourself), then run `build\game\Verdanthold.exe`. Nothing needs to be installed to play. Keep the `.pck` file and the `data_` folder next to the program.
+1. Download **Verdanthold-Setup** from the [latest release](https://github.com/Shmehade321/verdanthold/releases/latest).
+2. Run it. It installs for your Windows account only and does not ask for administrator rights.
+3. Start Verdanthold from the Start menu.
+
+It needs 64-bit Windows 10 or 11 and about 900 MB of disk space. The installer is not signed with a paid certificate, so Windows may say **Windows protected your PC**. Check that you downloaded it from this page, then choose **More info** and **Run anyway**.
+
+When a new version is out, the start screen shows an **Update** button. Nothing is downloaded until you press it. You can turn the check off under **Settings, Game**. Remove the game under **Windows Settings, Apps**. Your worlds are kept in both cases.
 
 The first start picks a graphics level for your machine. Change it under **Esc, Settings**. Worlds, blueprints and settings are kept in `%APPDATA%\Verdanthold`. Screenshots go to `Pictures\Verdanthold`.
 
@@ -102,7 +108,7 @@ Not included: multiplayer, survival, crafting and other dimensions.
 
 ## Build it yourself
 
-`tools\build.ps1` makes `build\game`. It expects Godot 4.8 .NET and the .NET 10 SDK in `.tools`. The large materials and models are not in this repository. `tools\fetch_assets.py` downloads the source files from their makers. It checks the Poly Haven files against their published checksums. The ambientCG files are downloaded over HTTPS without a checksum. The asset steps are described in [Design](docs/DESIGN.md#assets).
+`tools\build.ps1` makes `build\game`. It expects Godot 4.8 .NET and the .NET 10 SDK in `.tools`. The large materials and models are not in this repository. `tools\fetch_assets.py` downloads the source files from their makers. It checks the Poly Haven files against their published checksums. The ambientCG files are downloaded over HTTPS without a checksum. The asset steps are described in [Design](docs/DESIGN.md#assets), and making an installer in [Releases](docs/RELEASING.md).
 
 ## Licence
 
