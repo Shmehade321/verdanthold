@@ -15,3 +15,18 @@ An independent, deliberately picky reviewer plays and photographs each round and
 | Sound (from files only) | 4 | 55 | 50 | 62 | 66 | 62 |
 | First minute | 4 | 55 | 60 | 72 | 74 | 75 |
 | **Overall** | 100 | **57** | **66** | **70** | **72** | **73** |
+
+## After round 5
+
+Fixed since that review: black dripstone, dark cave stone, low fir branches, loud rug and curtain colours, harsh light on the sea floor, black hills on rainy evenings, small hotbar. These fixes have not been scored.
+
+Speed of the final build at 1600 x 900, average frames per second (slowest 1% in brackets):
+
+| Machine | Standing | Turning | Walking | Flying |
+|---|---|---|---|---|
+| RTX 3050 Laptop, High | 80 (58) | 63 (54) | 65 (50) | 65 (53) |
+| Intel Iris Xe, Low | 87 (59) | 74 (59) | 92 (62) | 94 (20, one pause of a quarter second) |
+
+Memory: 90 to 950 MB. All 111 automatic checks pass.
+
+Known weak spots: people and animals look simple next to the materials, village houses share a few plans, snowy firs look rough up close, there is no multiplayer.
