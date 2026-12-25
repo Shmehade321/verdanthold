@@ -89,7 +89,7 @@ public sealed partial class Probe
     /// <summary>Leaves a world twice, the way a player does, and looks for the title menu each time.</summary>
     async Task LeaveWorld()
     {
-        Check("rests when nobody plays", Main.Rest(true, false, false) == 0 && Main.Rest(true, false, true) == 30 && Main.Rest(false, false, false) == 10 && Main.Rest(false, true, true) == 0); for (int n = 1; n <= 2; n++)
+        ushort lone = Blocks.B("stone_bricks", 0); Mesher.Inst.Single(lone, 0xF000, 0); int pts = Mesher.Inst.ShadowPoints; for (int k = 0; k < 50; k++) Mesher.Inst.Single(lone, 0xF000, 0); Check("held blocks do not pile up shadow data", pts > 0 && Mesher.Inst.ShadowPoints == pts, $"{pts}"); Check("rests when nobody plays", Main.Rest(true, false, false) == 0 && Main.Rest(true, false, true) == 30 && Main.Rest(false, false, false) == 10 && Main.Rest(false, true, true) == 0); for (int n = 1; n <= 2; n++)
         {
             M.Title(); await Secs(.5); G = M.Create("probe" + System.Environment.ProcessId, "7", true, false, true); bool on = await Until(() => G.Ready2, 40); Check($"world {n} opens from the title", on); G.Hud.OpenPause(); await Frames(5); G.Leave(); await Secs(1);
             var b = M.FindChildren("*", "Button", true, false).Cast<Button>().Where(x => x.IsVisibleInTree()).Select(x => x.Text).ToArray(); Check($"title menu after leaving {n}", b.Contains("New world") && b.Contains("Settings") && b.Contains("Quit"), string.Join(", ", b)); Check($"mouse is free after leaving {n}", Input.MouseMode == Input.MouseModeEnum.Visible);

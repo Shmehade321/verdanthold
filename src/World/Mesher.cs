@@ -53,10 +53,11 @@ public sealed class Mesher
         Snapshot(n, s); sh.Reset(); ls.Reset(); Cubes(); Special(lod, c, s); r.Shadow = sh.Take(); r.LeafShadow = ls.Take(); r.Opaque = op.Take(); r.Leaves = lv.Take(); r.Glass = gl.Take(); r.Water = wa.Take(); r.Fuzz = fz.Take(); r.Conn = Connect(); r.SkyLit = false; for (int i = 0; i < l.Length; i += 3) if (l[i] >= 0x1000) { r.SkyLit = true; break; }
         r.Ms = System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds; return r;
     }
+    public int ShadowPoints => sh.N + ls.N;
     /// <summary>One loose block, lit evenly, for the hand, icons and falling blocks.</summary>
     public MeshResult Single(ushort q, ushort light, byte tn)
     {
-        op.Reset(); lv.Reset(); gl.Reset(); wa.Reset(); fz.Reset(); Array.Clear(b); Array.Fill(l, light); Array.Fill(tint, tn); b[PP + P + 1] = q; if (Blocks.Sh(q) == Shape.Door) b[PP * 2 + P + 1] = (ushort)(q | 8); bool f = Fancy; Fancy = false; Cubes(); Special(0, one, 0); Fancy = f; return new MeshResult { Opaque = op.Take(), Leaves = lv.Take(), Glass = gl.Take(), Water = wa.Take() };
+        op.Reset(); lv.Reset(); gl.Reset(); wa.Reset(); fz.Reset(); sh.Reset(); ls.Reset(); Array.Clear(b); Array.Fill(l, light); Array.Fill(tint, tn); b[PP + P + 1] = q; if (Blocks.Sh(q) == Shape.Door) b[PP * 2 + P + 1] = (ushort)(q | 8); bool f = Fancy; Fancy = false; Cubes(); Special(0, one, 0); Fancy = f; return new MeshResult { Opaque = op.Take(), Leaves = lv.Take(), Glass = gl.Take(), Water = wa.Take() };
     }
     static readonly Column one = new(0, 0);
     static bool Buried(Column[] n, int s) { bool O(Section q) => q.Blocks == null && Blocks.Opaque(q.Fill); return s > 0 && s < 7 && O(n[4].Sec[s - 1]) && O(n[4].Sec[s + 1]) && O(n[1].Sec[s]) && O(n[3].Sec[s]) && O(n[5].Sec[s]) && O(n[7].Sec[s]); }
