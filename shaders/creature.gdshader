@@ -1,7 +1,7 @@
 shader_type spatial;
 #include "common.gdshaderinc"
 instance uniform vec4 lit = vec4(1., 0., 0., 0.); uniform vec3 patch_col = vec3(.03); uniform float patch_amt = 0.; uniform float fur = 1.; uniform float bump = 0.; instance uniform float seed = 0.; instance uniform vec3 dye = vec3(1.);
-uniform float face = 0.; uniform vec3 iris = vec3(.05, .03, .02); uniform vec3 hair = vec3(.05);
+uniform float gloss = 0.; uniform float face = 0.; uniform vec3 iris = vec3(.05, .03, .02); uniform vec3 hair = vec3(.05);
 varying vec3 lp; varying vec3 ln;
 void vertex() { lp = CUSTOM0.xyz; if (dot(lp, lp) < 1e-9) lp = VERTEX; ln = NORMAL; if (bump > 0. && COLOR.a > .5) { float n = texture(noise_tex, lp.xy * 1.1 + lp.z * .7).g; VERTEX += NORMAL * (n - .5) * bump; } }
 float tri(vec3 p) { vec3 w = abs(ln); w /= w.x + w.y + w.z; return texture(noise_tex, p.zy).b * w.x + texture(noise_tex, p.xz).b * w.y + texture(noise_tex, p.xy).b * w.z; }
@@ -22,7 +22,7 @@ void fragment() {
 		vec2 m = q - vec2(0., .0445 + q.x * q.x * 6.); float mw = smoothstep(.0215, .0175, m.x); c = mix(c, lip, smoothstep(.0062, .0040, abs(m.y) + m.x * .13) * mw); c = mix(c, lip * .22, smoothstep(.0009 + aa, .0009 - aa, abs(m.y - .0006)) * mw);
 		c *= 1. - .45 * smoothstep(.0045, .002, length((q - vec2(.0065, .0625)) * vec2(1., 1.4)));
 		if (face > 1.5) { float bd = smoothstep(.062, .030, q.y - q.x * .22) + smoothstep(.0035, .001, abs(q.y - .0555 + q.x * .25)) * smoothstep(.026, .020, q.x); bd *= smoothstep(.0055, .0075, abs(m.y) + max(0., m.x - .018)); c = mix(c, hair, clamp(bd, 0., 1.) * .85); }
-	} ALBEDO = c; ROUGHNESS = eye ? .08 : .86; SPECULAR = eye ? .6 : .25; vec3 wn = (INV_VIEW_MATRIX * vec4(NORMAL, 0.)).xyz; if (!eye && fur > 0.) { float h = tri(lp * vec3(7., 7., 2.5)); vec3 dx = dFdx(VERTEX), dy = dFdy(VERTEX); float hx = dFdx(h), hy = dFdy(h); vec3 r1 = cross(dy, NORMAL), r2 = cross(NORMAL, dx); float det = dot(dx, r1); vec3 sg = sign(det) * (hx * r1 + hy * r2); float k = .012 * fur * min(1., fur * 1.6) * smoothstep(14., 3., -VERTEX.z); NORMAL = normalize(abs(det) * NORMAL - k * sg); }
+	} ALBEDO = c; ROUGHNESS = eye ? .08 : mix(.86, .16, gloss); SPECULAR = eye ? .6 : mix(.25, .5, gloss); vec3 wn = (INV_VIEW_MATRIX * vec4(NORMAL, 0.)).xyz; if (!eye && fur > 0.) { float h = tri(lp * vec3(7., 7., 2.5)); vec3 dx = dFdx(VERTEX), dy = dFdy(VERTEX); float hx = dFdx(h), hy = dFdy(h); vec3 r1 = cross(dy, NORMAL), r2 = cross(NORMAL, dx); float det = dot(dx, r1); vec3 sg = sign(det) * (hx * r1 + hy * r2); float k = .012 * fur * min(1., fur * 1.6) * smoothstep(14., 3., -VERTEX.z); NORMAL = normalize(abs(det) * NORMAL - k * sg); }
 	IRRADIANCE = vec4(ambient_at(wn, lit.x, lit.gba), 1.); float s = sky_curve(lit.x); RADIANCE = vec4(vec3(0.), 1. - s * .999); BACKLIGHT = c * .08;
 }
 void light() { float gate = smoothstep(.03, .4, lit.x); float nl = dot(NORMAL, LIGHT); vec3 c = LIGHT_COLOR * ATTENUATION * gate; DIFFUSE_LIGHT += c * clamp(nl * .9 + .1, 0., 1.) / PI; float rim = pow(1. - clamp(dot(NORMAL, VIEW), 0., 1.), 4.) * clamp(nl + .4, 0., 1.); DIFFUSE_LIGHT += c * rim * .12; SPECULAR_LIGHT += c * .04 * ggx(NORMAL, VIEW, LIGHT, ROUGHNESS) * SPECULAR_AMOUNT / PI; }

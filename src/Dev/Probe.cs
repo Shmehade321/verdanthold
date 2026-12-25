@@ -33,6 +33,7 @@ public sealed partial class Probe : Node
             case "title": M.Title(); await Secs(a == "" ? 9 : float.Parse(a)); await Shot("title"); break;
             case "new": { var q = a.Split(','); var nm = "probe" + Environment.ProcessId; G = M.Create(nm, q[0] == "" ? "7" : q[0], q.Contains("flat"), !q.Contains("novil"), true); long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); bool r = await Until(() => G.Ready2, 40); Check("world loads", r, $"{System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalSeconds:0.0} s"); G.Sky.Frozen = true; G.Ents.SetMeta("p", 1); break; }
             case "wait": await Secs(Nums(a)[0]); break; case "settle": await Settle(); break; case "shot": await Shot(a); break; case "cmd": GD.Print("> ", a, " = ", G.Run(a.Replace('_', ' '))); break;
+            case "houses": GD.Print(G.W.Gen.HouseList((int)G.P.Position.X, (int)G.P.Position.Z)); break;
             case "at": { var p = Nums(a); float y = p[1]; G.P.Fly = true; G.P.Riding = null; G.P.Seat = null; if (y < 0) y = G.W.Gen.At((int)p[0], (int)p[2]).H - y; G.P.Position = new(p[0], y, p[2]); G.P.Vel = Vector3.Zero; G.P.Yaw = Mathf.DegToRad(p[3]); G.P.Pitch = Mathf.DegToRad(p[4]); if (p.Length > 5) G.Sky.Hour = p[5]; if (p.Length > 6) { G.Sky.Rain = G.Sky.RainTarget = G.Sky.Wet = p[6]; } await Settle(); break; }
             case "sea":
                 {   // sea:warm|cold|any,depth below the surface,pitch,hour: the nearest open water with enough depth

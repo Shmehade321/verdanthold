@@ -25,6 +25,7 @@ void fragment() {
 	if (curved >= 0.) { float t = curved * .785398; vec2 cs = vec2(cos(t), sin(t)); bool f23 = (face >> 1) == 1; N = rot == 0 && !f23 ? vec3(cs.x, 0., cs.y) : (rot == 1 && face >= 2 ? vec3(0., cs.x, cs.y) : vec3(cs.x, cs.y, 0.)); }
 	vec3 wn = normalize(T * nt.x + U * nt.y + N * nt.z); float rough = clamp(n.b * m2.y, .04, 1.); vec3 al = a.rgb * tint; float spec = .5;
 	float sky = lit.x; float w = wet * smoothstep(.75, .95, sky) * (.35 + .65 * max(N.y, 0.)); if (w > .001) { float pud = N.y > .5 ? smoothstep(.45, .7, texture(noise_tex, wp.xz / 19.).r + (1. - a.a) * .25 - .1) * w * (m1.w > .5 ? 0. : m2.w > .5 ? .55 : 1.) : 0.; float grassk = m1.w > .5 && face == 2 ? .35 : 1.; w *= grassk; al *= mix(1., .62, w * (1. - m0.z)); rough = mix(rough, mix(.42, .06, pud), w); wn = normalize(mix(wn, N, pud * .92)); }
+	float fd = smoothstep(12., 60., dist) * (1. - m0.z); if (m2.w > .5 || N.y > .5) rough = mix(rough, max(rough, .94), fd * (1. - w * .7)); spec *= 1. - .75 * fd * (1. - w * .7);
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.)).xyz); ALBEDO = clamp(al, 0., 1.); ROUGHNESS = rough; METALLIC = m0.z; SPECULAR = spec * mix(.9 * (1. - rough * .72), .9, m0.z); float occ = n.a * vao; AO = occ; AO_LIGHT_AFFECT = .25;
 	IRRADIANCE = vec4(ambient_at(wn, sky, lit.gba), 1.); float s = sky_curve(sky); RADIANCE = vec4(amb_side * .0 + lamp_light(lit.gba) * lamp_day(sky) * .35, 1. - s * .999); if (m0.w > 0.) EMISSION = al * al * m0.w * (curved < 0. ? 1. : 1.);
 }

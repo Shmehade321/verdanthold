@@ -5,7 +5,7 @@ namespace Verdanthold;
 public sealed partial class InventoryScreen : Control
 {
     public Game G; public FurnItem Box; public string BoxName; static string tab = "Building"; static float scroll; Item carry; Slots grid, shapes, hues, pack, hot, box; LineEdit find; List<Item> list = new(); Item focus; Control cursor; Label name, info, kind, title; VBoxContainer tabs, shapeBox, hueBox; ScrollContainer sc; Item[] boxItems; ItemView view; const int Cols = 15, C = 58;
-    static readonly string[] faces = { "grass", "cobblestone", "brick", "planks_oak", "herringbone", "wool_blue", "lamp_warm", "piston", "f:sofa_02", "f:dining_table", "f:GothicBed_01", "f:electric_stove", "f:Chandelier_02", "f:antique_ceramic_vase_01", "t:spawn_fox" };
+    static readonly string[] faces = { "grass", "cobblestone", "brick", "planks_oak", "herringbone", "wool_blue", "lamp_warm", "piston", "f:sofa_02", "f:dining_table", "f:GothicBed_01", "f:electric_stove", "f:bathtub", "f:Chandelier_02", "f:antique_ceramic_vase_01", "t:spawn_fox" };
     static Item Face(string t) { int i = Array.IndexOf(Items.Tabs, t); return i >= 0 && Items.Get(faces[i]) is { } f && f.Tab == t ? f : Items.All.FirstOrDefault(x => x.Tab == t); }
     public override void _Ready()
     {

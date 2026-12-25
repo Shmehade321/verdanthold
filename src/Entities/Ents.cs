@@ -16,17 +16,29 @@ public sealed partial class Ents : Node3D
     public void Shove(Vector3I c, Vector3I d) { var a = new Aabb(c, Vector3.One); if (G.P.Overlaps(a)) { if (d.Y > 0) { G.P.Position += Vector3.Up * 1.01f; G.P.Vel = new(G.P.Vel.X, 6, G.P.Vel.Z); } else G.P.Position += (Vector3)d * 1.01f; G.P.FreeStuck(); } foreach (var m in Mobs) if (a.Grow(.2f).HasPoint(m.Pos + Vector3.Up * .1f)) m.Pos += (Vector3)d * 1.01f; }
     public Mob Spawn(string kind, Vector3 p, bool placed)
     {
-        var k = kind == "villager" ? "villager" + r.Next(7) : kind; var m = new Mob { Kind = k, Pos = p, Home = p, Yaw = r.NextSingle() * 6.28f, Placed = placed, Seed = r.NextSingle() * 20, Voice = 4 + r.NextSingle() * 20 };
+        var k = kind == "villager" ? "villager" + r.Next(10) : kind; var m = new Mob { Kind = k, Pos = p, Home = p, Yaw = r.NextSingle() * 6.28f, Placed = placed, Seed = r.NextSingle() * 20, Voice = 4 + r.NextSingle() * 20 };
         if (k == "fish") { var mesh = G.Furn.Get("BarramundiFish", true); if (mesh == null) return null; m.Fish = new MeshInstance3D { Mesh = mesh, Scale = Vector3.One * (.7f + r.NextSingle() * .7f) }; AddChild(m.Fish); m.Fish.Position = p; Mobs.Add(m); return m; }
         if (!placed && !Rig.Ready(k)) return null; m.R = Rig.Get(k); m.Node = new Puppet(m.R, m.Seed) { Position = p, Scale = Vector3.One * (.92f + r.NextSingle() * .16f) }; AddChild(m.Node); if (k == "sheep" && r.Next(5) == 0) m.Node.Dye(new(.38f, .30f, .25f)); m.Node.Light(Furniture.LightAt(W, p + Vector3.Up * .5f)); Mobs.Add(m); return m;
     }
     public void Remove(Mob m) { m.Node?.QueueFree(); m.Fish?.QueueFree(); Mobs.Remove(m); }
     public void Clear() { foreach (var m in Mobs.ToArray()) Remove(m); }
+    readonly HashSet<Vector3I> settled = new();
+    /// <summary>People stand about their village from the moment it comes into view, not only after a while.</summary>
+    void Settle(Vector3 cam)
+    {
+        if (W.Gen.Flat || !W.Gen.Structures || W.Gen.NearestVillage((int)cam.X, (int)cam.Z) is not { } v || new Vector2(v.X - cam.X, v.Z - cam.Z).Length() > 80 || settled.Contains(v)) return;
+        if (!W.Loaded(v.X, v.Z) || !Enumerable.Range(0, 10).All(i => Rig.Ready("villager" + i)) || !Rig.Ready("dog") || !Rig.Ready("cat")) return; settled.Add(v); int n = 0; for (int i = 0; i < 90 && n < 9; i++)
+        {
+            float a = i * 2.399f + .5f, d = 5 + 24 * MathF.Sqrt(i / 90f); int x = Mathf.FloorToInt(v.X + MathF.Cos(a) * d), z = Mathf.FloorToInt(v.Z + MathF.Sin(a) * d); if (!W.Loaded(x, z) || new Vector2(x - cam.X, z - cam.Z).Length() < 4) continue; int y = W.TopSolid(x, z); var k = Blocks.All[W.Get(x, y, z) >> 4].Key; if (k is not ("cobble_road" or "stone_path") && !(n > 6 && k == "grass") || W.Get(x, y + 2, z) != 0 || Mobs.Any(m => new Vector2(m.Pos.X - x, m.Pos.Z - z).Length() < 2.4f)) continue;
+            Spawn(n == 7 ? "dog" : n == 8 ? "cat" : "villager", new(x + .5f, y + 1, z + .5f), false); n++;
+        }
+    }
     void TrySpawn(Vector3 cam)
     {
+        Settle(cam);
         for (int i = Mobs.Count - 1; i >= 0; i--) { var m = Mobs[i]; if (m.Pos.DistanceTo(cam) > (m.Placed ? 200 : 110)) Remove(m); } if (Mobs.Count >= Cap) return;
         float a = r.NextSingle() * 6.28f, d = 26 + r.NextSingle() * 50; int x = Mathf.FloorToInt(cam.X + MathF.Cos(a) * d), z = Mathf.FloorToInt(cam.Z + MathF.Sin(a) * d); if (!W.Loaded(x, z)) return; var vc = W.Gen.Flat ? null : W.Gen.NearestVillage(x, z); int y = W.TopSolid(x, z); ushort g = W.Get(x, y, z); int id = g >> 4;
-        if (vc is { } v && r.Next(3) > 0 && new Vector2(v.X - x, v.Z - z).Length() < 60 && Mobs.Count(q => q.Kind.StartsWith("villager")) < 8) { if (Math.Abs(y - v.Y) < 5 && Blocks.All[id].Key is "gravel_road" or "stone_path" or "grass") Spawn("villager", new(x + .5f, y + 1, z + .5f), false); return; }
+        if (vc is { } v && r.Next(3) > 0 && new Vector2(v.X - x, v.Z - z).Length() < 60 && Mobs.Count(q => q.Kind.StartsWith("villager")) < 8) { if (Math.Abs(y - v.Y) < 5 && Blocks.All[id].Key is "cobble_road" or "stone_path" or "grass") Spawn("villager", new(x + .5f, y + 1, z + .5f), false); return; }
         if (W.Get(x, 63, z) >> 4 == Blocks.Water && W.Get(x, 61, z) >> 4 == Blocks.Water) { if (Mobs.Count(q => q.Kind == "fish") < 10) for (int i = 0; i < 3; i++) Spawn("fish", new(x + r.NextSingle(), 61.5f, z + r.NextSingle()), false); return; }
         if (r.Next(3) == 0 && Mobs.Count(q => q.R?.Flyer == true) < 7) { var bio = W.BiomeAt(x, z); bool sea = bio is Biome.Ocean or Biome.Beach; if (bio is Biome.Desert or Biome.Badlands) return; string bk = sea ? "gull" : r.Next(2) == 0 ? "robin" : "bluebird"; for (int i = 0; i < 2; i++) { var b = Spawn(bk, new(x + .5f + i, Math.Max(y, 63) + (sea ? 9 : 1.02f), z + .5f), false); if (b != null && (sea || i > 0)) { b.Air = true; b.Aloft = 10; b.Goal = new(0, 9, 0); } } return; }
         if (vc is { } v2 && new Vector2(v2.X - x, v2.Z - z).Length() < 60 && r.Next(4) == 0 && Mobs.Count(q => q.R?.Pet == true) < 3) { Spawn(r.Next(2) == 0 ? "cat" : "dog", new(x + .5f, y + 1, z + .5f), false); return; }

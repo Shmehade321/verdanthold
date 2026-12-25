@@ -19,8 +19,14 @@ public static class Trees
         {
             case "oak": case "beech": case "maple": case "autumn": case "golden":
                 {
-                    h = 5 + r.Next(4); bool big = r.Next(4) == 0; if (big) h += 3; string wood = kind == "oak" ? "oak" : kind == "beech" ? "jungle" : "willow"; var lf = L(kind); Trunk(wood, h); Blob(p, r, x, y + h, z, big ? 3.7f : 2.9f, big ? 3.9f : 3.2f, lf);
-                    int k = big ? 4 : 2 + r.Next(2); double a = r.NextDouble() * 6.28; for (int i = 0; i < k; i++) { a += 6.28 / k + r.NextDouble() * .5; int n = 2 + r.Next(big ? 3 : 2); var (bx, by, bz) = Limb(p, x, y + h - 2 + r.Next(2), z, (float)Math.Cos(a), .45f, (float)Math.Sin(a), n, wood); Blob(p, r, bx, by, bz, 2.7f + (float)r.NextDouble(), 2.6f, lf, .2f); }
+                    // four habits: round, spreading, tall in tiers, and an old giant with a split trunk and roots
+                    int habit = r.Next(9) switch { < 3 => 0, < 6 => 1, < 8 => 2, _ => 3 }; string wood = kind == "oak" ? "oak" : kind == "beech" ? "jungle" : "willow"; var lf = L(kind); double a = r.NextDouble() * 6.28; h = habit switch { 0 => 5 + r.Next(3), 1 => 5 + r.Next(2), 2 => 9 + r.Next(3), _ => 9 + r.Next(3) }; Trunk(wood, h);
+                    void Bough(int at, double an, float rise, int n, float rx, float ry) { var (bx, by, bz) = Limb(p, x, y + at, z, (float)Math.Cos(an), rise, (float)Math.Sin(an), n, wood); Blob(p, r, bx, by + 1, bz, rx, ry, lf, .32f); }
+                    if (habit == 0) { Blob(p, r, x, y + h + 1, z, 2.8f, 2.8f, lf, .34f); int k = 3 + r.Next(2); for (int i = 0; i < k; i++) { a += 6.28 / k + r.NextDouble() * .6; Bough(h - 2 - r.Next(2), a, .5f, 2 + r.Next(2), 2.1f + (float)r.NextDouble(), 1.9f); } }
+                    else if (habit == 1) { for (int i = 0; i < 5; i++) { a += 1.256 + r.NextDouble() * .5; Bough(h - 2 - (i & 1), a, .34f + (float)r.NextDouble() * .3f, 3 + r.Next(3), 2.3f + (float)r.NextDouble() * .8f, 1.6f); } Blob(p, r, x, y + h + 1, z, 2.5f, 2.0f, lf, .3f); }
+                    else if (habit == 2) { for (int i = 0; i < 6; i++) { a += 2.2 + r.NextDouble() * .5; Bough(h - 6 + i, a, .3f, 2 + (i < 3 ? 1 : 0), 2.3f - i * .12f, 1.5f); } Blob(p, r, x, y + h + 1, z, 2.1f, 2.7f, lf, .3f); }
+                    else { for (int i = 0; i < 4; i++) { int dx = i == 0 ? 1 : i == 1 ? -1 : 0, dz = i == 2 ? 1 : i == 3 ? -1 : 0, n = r.Next(3); for (int q = -2; q < n; q++) p(x + dx, y + q, z + dz, T(wood), true); } for (int i = 0; i < 6; i++) { a += 1.05 + r.NextDouble() * .4; Bough(h - 4 + r.Next(3), a, .45f, 4 + r.Next(3), 2.8f + (float)r.NextDouble(), 2.1f); } Blob(p, r, x, y + h + 2, z, 3.4f, 2.8f, lf, .3f); }
+                    if (habit < 3 && r.Next(3) == 0) { double q = r.NextDouble() * 6.28; p(x + (int)Math.Round(Math.Cos(q)), y, z + (int)Math.Round(Math.Sin(q)), T(wood), true); }
                     break;
                 }
             case "birch": h = 8 + r.Next(5); Trunk("birch", h); for (int i = 3; i <= h + 1; i++) { float t = (i - 3f) / (h - 2); float rad = 2.3f * MathF.Sin(MathF.PI * Math.Clamp(.18f + t * .78f, 0, 1)) + .4f; Blob(p, r, x, y + i, z, rad, .9f, L("birch"), .5f); } break;
@@ -60,7 +66,13 @@ public sealed partial class WorldGen
     }
     void Decorate(Column col, int ox, int oz)
     {
-        if (Flat) return; int cur = 0; void P(int x, int y, int z, ushort b, bool force) { x -= ox; z -= oz; if ((uint)x >= 32 || (uint)z >= 32 || (uint)y >= 255) return; int o = y << 10 | z << 5 | x; ushort was = buf[o]; if (was == 0 || Blocks.Has(was, BF.Replace) && was >> 4 != Blocks.Water || force && Blocks.Sh(was) == Shape.Leaves) buf[o] = b; }
+        if (Flat) return; int cur = 0; void P(int x, int y, int z, ushort b, bool force) { x -= ox; z -= oz; if ((uint)x >= 32 || (uint)z >= 32 || (uint)y >= 255) return; int o = y << 10 | z << 5 | x; ushort was = buf[o]; if (was == 0 || Blocks.Has(was, BF.Replace) && was >> 4 != Blocks.Water || force && Blocks.Sh(was) is Shape.Leaves or Shape.Slab) buf[o] = b; }
+        // where the ground climbs, a half step on every second riser turns stairs into a slope
+        for (int z = 0; z < 32; z++) for (int x = 0; x < 32; x++)
+            {
+                ref var s = ref sites[(z + 1) * 34 + x + 1]; if (s.H < SEA + 1.5f || s.Mount * SS(76, 100, s.H) > .05f) continue; float hx = sites[(z + 1) * 34 + x + 2].H - sites[(z + 1) * 34 + x].H, hz = sites[(z + 2) * 34 + x + 1].H - sites[z * 34 + x + 1].H; if (hx * hx + hz * hz < .12f) continue; int y = (int)MathF.Ceiling(s.H); float f = s.H - (y - 1); if (f < .5f) continue; int c = z << 5 | x; ushort g = buf[(y - 1) << 10 | c]; if (buf[y << 10 | c] != 0) continue;
+                ushort b = Slope[g >> 4]; if (b != 0) buf[y << 10 | c] = b;
+            }
         for (int gz = Mathf.FloorToInt((oz - 9) / 5f); gz <= (oz + 40) / 5; gz++) for (int gx = Mathf.FloorToInt((ox - 9) / 5f); gx <= (ox + 40) / 5; gx++)
                 if (TreeAt(gx, gz, out var kind, out int x, out int z, out var s))
                 {
@@ -69,7 +81,7 @@ public sealed partial class WorldGen
                 }
         for (int z = 0; z < 32; z++) for (int x = 0; x < 32; x++)
             {
-                ref var s = ref sites[(z + 1) * 34 + x + 1]; int y = Math.Min(250, (int)s.H + 17); int c = z << 5 | x; while (y > 40 && (buf[y << 10 | c] == 0 || Blocks.Sh(buf[y << 10 | c]) is Shape.Leaves or Shape.Column)) y--; ushort g = buf[y << 10 | c], up = buf[(y + 1) << 10 | c]; if (up != 0) continue; float f = Hash.F(ox + x, oz + z, Seed, 11); int wx = ox + x, wz = oz + z; float k = nd.At(wx / 23f + 7, wz / 23f), k2 = nd.At(wx / 9f, wz / 9f + 30);
+                ref var s = ref sites[(z + 1) * 34 + x + 1]; int y = Math.Min(250, (int)s.H + 17); int c = z << 5 | x; while (y > 40 && (buf[y << 10 | c] == 0 || Blocks.Sh(buf[y << 10 | c]) is Shape.Leaves or Shape.Column)) y--; ushort g = buf[y << 10 | c], up = buf[(y + 1) << 10 | c]; if (up != 0 || Blocks.Sh(g) == Shape.Slab) continue; float f = Hash.F(ox + x, oz + z, Seed, 11); int wx = ox + x, wz = oz + z; float k = nd.At(wx / 23f + 7, wz / 23f), k2 = nd.At(wx / 9f, wz / 9f + 30);
                 if (g >> 4 == Blocks.Water) { if (s.B == Biome.Swamp && f < .06f || s.River > 0 && f < .006f) buf[(y + 1) << 10 | c] = B("lily"); if (s.Temp < -.45f) buf[y << 10 | c] = (ushort)(Blocks.Ice << 4);
                     int fy = y; while (fy > 20 && buf[fy << 10 | c] >> 4 == Blocks.Water) fy--; int dp = y - fy; if (dp >= 4 && Blocks.Seabed(buf[fy << 10 | c] >> 4))
                     {   // reefs in warm water, boulders anywhere
