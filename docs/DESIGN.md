@@ -146,13 +146,14 @@ flowchart LR
     I --> J[assets/icons]
     S[make_audio.py] --> A[assets/audio]
     P & M & J & A -->|build.ps1| G[build/game]
+    G -->|release.ps1| L[build/release]
 ```
 
 Packs, models and icons are made from the downloads and are not in the repository. The script does not fetch the fish model, which comes from the Khronos glTF sample assets. Sounds and music are made by the script and are included.
 
 ## Checks
 
-`src/Dev/ProbeTests.cs` plays the game and checks it in 13 groups: moving, building, shapes, furniture, signals, fluids, nature, builder tools, saving, riding, screens, commands and leaving a world. A run starts the game with `--probe` and a list of steps:
+`src/Dev/ProbeTests.cs` plays the game and checks it in 14 groups: moving, building, shapes, furniture, signals, fluids, nature, builder tools, saving, riding, screens, commands, leaving a world and updates. A run starts the game with `--probe` and a list of steps:
 
 ```powershell
 Godot_v4.8-stable_mono_win64_console.exe --path . --windowed -- "--probe=new:7,flat;tests:build"
