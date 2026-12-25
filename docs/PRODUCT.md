@@ -121,6 +121,10 @@ Cows, sheep, pigs, chickens, horses, deer, foxes, rabbits, dogs, cats, birds, fi
 | `/rule` | growth or animals, on or off |
 | `/home`, `/save`, `/seed`, `/biome`, `/clear`, `/help` | sets the return point, saves, shows the seed, names the land, removes animals, lists commands |
 
+## Getting it and staying up to date
+
+Players download one installer. It needs no administrator rights and adds the game to the Start menu. When a new version is out, the start screen shows an **Update** button with what changed. The player decides when to install it. Worlds and settings are kept through updates and after removing the game.
+
 ## Quality
 
 Speeds at 1600 x 900 on the final build, in average frames per second:

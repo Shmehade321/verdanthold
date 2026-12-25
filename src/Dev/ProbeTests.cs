@@ -11,7 +11,7 @@ public sealed partial class Probe
     async Task Tests(string which)
     {
         gy = W.TopSolid(0, 0); await Settle(); var want = which == "" ? null : which.Split(','); async Task T(string n, Func<Task> f) { if (want != null && !want.Contains(n)) return; GD.Print("-- ", n); try { await f(); } catch (Exception e) { Check(n + " threw", false, e.ToString()); } }
-        await T("move", Move); await T("build", Build); await T("shapes", ShapesAll); await T("furniture", FurnAll); await T("signals", Signals); await T("fluids", Fluids); await T("nature", Nature); await T("edit", EditTools); await T("save", SaveLoad); await T("ride", Ride); await T("screens", Screens); await T("commands", Cmds); await T("leave", LeaveWorld);
+        await T("move", Move); await T("build", Build); await T("shapes", ShapesAll); await T("furniture", FurnAll); await T("signals", Signals); await T("fluids", Fluids); await T("nature", Nature); await T("edit", EditTools); await T("save", SaveLoad); await T("ride", Ride); await T("screens", Screens); await T("commands", Cmds); await T("leave", LeaveWorld); await T("update", Updates);
     }
     async Task Move()
     {
