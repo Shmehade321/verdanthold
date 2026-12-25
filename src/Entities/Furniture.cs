@@ -45,6 +45,17 @@ public sealed partial class Furniture : Node3D
         pos = new(MathF.Round(hit.X * g) / g, hit.Y, MathF.Round(hit.Z * g) / g); if (n.Y < .5f) { var b0 = Bounds(d, Vector3.Zero, rot); pos = new(hit.X + (n.X > 0 ? -b0.Position.X : n.X < 0 ? -b0.End.X : 0) + n.X * .002f, hit.Y, hit.Z + (n.Z > 0 ? -b0.Position.Z : n.Z < 0 ? -b0.End.Z : 0) + n.Z * .002f); float y = pos.Y; for (int i = 0; i < 5; i++) { float fl = MathF.Floor(y - i + .001f); if (Blocks.Has(W.Get(Fl(new Vector3(pos.X, fl - .5f, pos.Z))), BF.Solid)) { pos.Y = fl; break; } if (i == 4) return false; } if (n.X == 0) pos.X = MathF.Round(pos.X * g) / g; else pos.Z = MathF.Round(pos.Z * g) / g; }
         for (int it = 0; it < 8; it++) { var b = Bounds(d, pos, rot).Grow(-.012f); tmp.Clear(); Player.Gather(W, b, tmp); Vector3 push = Vector3.Zero; float amt = 0; foreach (var c in tmp) { if (!c.Intersects(b)) continue; if (c.End.Y <= pos.Y + .02f) continue; float px = c.GetCenter().X < pos.X ? c.End.X - b.Position.X : c.Position.X - b.End.X, pz = c.GetCenter().Z < pos.Z ? c.End.Z - b.Position.Z : c.Position.Z - b.End.Z; var v = MathF.Abs(px) < MathF.Abs(pz) ? new Vector3(px, 0, 0) : new Vector3(0, 0, pz); if (v.Length() > amt) { amt = v.Length(); push = v; } } if (amt == 0) return true; if (amt > 1.2f) return false; pos += push * 1.002f; } return Clear(d, pos, rot);
     }
+    /// <summary>The turn that faces away from the wall a floor piece touches, the one most behind it if there are several, or null when it stands free.</summary>
+    public int? WallBehind(FurnItem f)
+    {
+        var d = FurnDefs.ByKey[f.Type]; if (d.Mount != Mount.Floor) return null; var b = Bounds(d, f.Pos, f.Rot); int? best = null; int off = 9;
+        for (int r = 0; r < 16; r += 4)
+        {
+            var n = (new Basis(Vector3.Up, r * Mathf.Pi / 8) * Vector3.Back).Round(); Vector3 lo = b.Position + b.Size * .2f, sz = b.Size * .6f; if (n.X != 0) { lo.X = n.X > 0 ? b.Position.X - .05f : b.End.X; sz.X = .05f; } else { lo.Z = n.Z > 0 ? b.Position.Z - .05f : b.End.Z; sz.Z = .05f; } var strip = new Aabb(lo, sz);
+            tmp.Clear(); Player.Gather(W, strip, tmp); if (!tmp.Exists(c => c.Intersects(strip))) continue; int t = f.Rot - d.Front - r & 15; t = Math.Min(t, 16 - t); if (t < off) { off = t; best = r; }
+        }
+        return best;
+    }
     bool Clear(FurnDef d, Vector3 pos, int rot) { var b = Bounds(d, pos, rot).Grow(-.03f); if (b.Size.X < 0 || b.Size.Z < 0 || b.Size.Y < 0) return true; tmp.Clear(); Player.Gather(W, b, tmp); foreach (var c in tmp) if (c.Intersects(b)) return false; return true; }
     public FurnItem Place(string type, Vector3 pos, int rot, int state = -1, string data = null)
     {
