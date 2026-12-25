@@ -91,20 +91,22 @@ public sealed class Updater
     }
 
     /// <summary>Starts the installer, which waits for the game to close and opens the new version. The file is checked once more and kept from being swapped until it runs.</summary>
-    void Install()
+    void Install(CancellationToken stop)
     {
         using var f = new System.IO.FileStream(Ready, System.IO.FileMode.Open, System.IO.FileAccess.Read, System.IO.FileShare.Read); if (f.Length != Pick.Size || Hash(f) != Pick.Sha256) throw new InvalidOperationException("the installer was changed after the download");
-        var p = new System.Diagnostics.ProcessStartInfo(Ready) { UseShellExecute = false }; foreach (var a in new[] { "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/FROMGAME=1", "/DIR=" + game }) p.ArgumentList.Add(a); using var _ = Launch(p);
+        var p = new System.Diagnostics.ProcessStartInfo(Ready) { UseShellExecute = false }; foreach (var a in new[] { "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/FROMGAME=1", "/DIR=" + game }) p.ArgumentList.Add(a);
+        // asking Windows can take a minute; the installer changes nothing before the game closes, so it can still be stopped here
+        stop.ThrowIfCancellationRequested(); using var run = Launch(p); if (!stop.IsCancellationRequested) return; try { run?.Kill(true); } catch (InvalidOperationException) { } throw new OperationCanceledException(stop);
     }
-    public Func<System.Diagnostics.ProcessStartInfo, IDisposable> Launch = System.Diagnostics.Process.Start; public int Hold = 10000; public bool Held;
+    public Func<System.Diagnostics.ProcessStartInfo, System.Diagnostics.Process> Launch = System.Diagnostics.Process.Start; public int Hold = 10000, Limit = 600000; public bool Held;
     /// <summary>Installs. An antivirus may hold a new file for some minutes while it looks at it, and Windows then says that access is denied. So this keeps trying, away from the main thread, because even asking can take a minute.</summary>
     public async Task Start(CancellationToken stop)
     {
-        Held = false;
-        for (int left = 60; ; left--)
+        Held = false; var since = System.Diagnostics.Stopwatch.StartNew();
+        while (true)
         {
-            try { await Task.Run(Install); return; }
-            catch (System.ComponentModel.Win32Exception e) when (e.NativeErrorCode == 5) { GD.Print("update: the installer is held, ", left, " more tries"); if (left == 0) throw new InvalidOperationException("your antivirus has not released the installer yet. You can try again later"); Held = true; }
+            try { await Task.Run(() => Install(stop), stop); return; }
+            catch (System.ComponentModel.Win32Exception e) when (e.NativeErrorCode == 5) { GD.Print("update: the installer is held, ", since.ElapsedMilliseconds / 1000, " s so far"); if (since.ElapsedMilliseconds + Hold > Limit) throw new InvalidOperationException("your antivirus has not released the installer yet. You can try again later"); Held = true; }
             await Task.Delay(Hold, stop);
         }
     }
