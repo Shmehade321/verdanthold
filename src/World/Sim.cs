@@ -27,7 +27,7 @@ public sealed partial class World
     void Step(Vector3 cam)
     {
         int n = 0; while (n < 900 && due.TryPeek(out _, out long at) && at <= Now) { var p = due.Dequeue(); queued.Remove((p, 0)); Run(p); n++; }
-        int cx = Mathf.FloorToInt(cam.X) >> 5, cz = Mathf.FloorToInt(cam.Z) >> 5; for (int i = 0; i < 90; i++) { var c = Col(cx + rnd.Next(-3, 4), cz + rnd.Next(-3, 4)); if (c == null || c.State < 5) continue; int s = rnd.Next(1, 6); if (c.Sec[s].Blocks == null) continue; int x = rnd.Next(32), y = s * 32 + rnd.Next(32), z = rnd.Next(32); ushort b = c.Get(x, y, z); if (Blocks.Has(b, BF.Tick)) Grow(new(c.X * 32 + x, y, c.Z * 32 + z), b); }
+        int cx = Mathf.FloorToInt(cam.X) >> 5, cz = Mathf.FloorToInt(cam.Z) >> 5; if (G?.Save?.Info.NoGrowth != true) for (int i = 0; i < 90; i++) { var c = Col(cx + rnd.Next(-3, 4), cz + rnd.Next(-3, 4)); if (c == null || c.State < 5) continue; int s = rnd.Next(1, 6); if (c.Sec[s].Blocks == null) continue; int x = rnd.Next(32), y = s * 32 + rnd.Next(32), z = rnd.Next(32); ushort b = c.Get(x, y, z); if (Blocks.Has(b, BF.Tick)) Grow(new(c.X * 32 + x, y, c.Z * 32 + z), b); }
     }
     void Grow(Vector3I p, ushort b)
     {

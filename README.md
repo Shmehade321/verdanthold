@@ -29,11 +29,12 @@ Every key can be changed in the settings.
 - Seventeen biomes with mountains, rivers, caves, oceans and furnished villages
 - Hundreds of blocks from photographed materials, most with slabs, stairs, walls, columns, beams and panels
 - Over 150 pieces of furniture that can be used: seats, beds, lamps, cupboards that hold items, clocks, televisions, signs, frames for your own screenshots
-- Signal machines: wire, repeaters, comparators, observers, pistons, dispensers, note blocks, sensors and powered rails
-- Flowing water and lava, falling sand, growing plants, weather, day and night
-- Animals, birds, pets and villagers, boats and minecarts
+- Signal machines: wire, repeaters, comparators, observers, plain and sticky pistons, hoppers, dispensers, note blocks, sensors and powered rails
+- Flowing water and lava, falling sand, plants and saplings that grow, weather, day and night
+- Animals, birds, pets and villagers, boats, minecarts, a hang glider and fireworks
+- Commands for time, weather, travel, placing and copying blocks, flying through walls, and world rules
 
-Not included: multiplayer, survival, crafting and hoppers.
+Not included: multiplayer, survival, crafting and other dimensions.
 
 ## Build it yourself
 
