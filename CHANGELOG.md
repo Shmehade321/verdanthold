@@ -2,6 +2,11 @@
 
 The release script puts the part for the current version into the update notice, so players read it in the game.
 
+## 1.0.2
+
+- Updating no longer fails with "Access is denied" while an antivirus is still checking the new version. The game waits and then continues by itself.
+- Trying an update again uses the file that was already downloaded.
+
 ## 1.0.1
 
 - Furniture now faces you when you place it, whichever way you are looking. Before, it always faced the same compass direction.
