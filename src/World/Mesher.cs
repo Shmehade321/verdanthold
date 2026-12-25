@@ -4,7 +4,7 @@ using Godot;
 namespace Verdanthold;
 
 public sealed class SurfData { public byte[] V, A; public int[] Idx32; public byte[] I; public int Verts, Indices; public Vector3 Min, Max; }
-public sealed class MeshResult { public Column Col; public int S, Rev, Lod; public SurfData Opaque, Leaves, Glass, Water, Fuzz; public ulong Conn; public bool SkyLit; public double Ms; }
+public sealed class MeshResult { public Column Col; public int S, Rev, Lod; public SurfData Opaque, Leaves, Glass, Water, Fuzz, Shadow, LeafShadow; public ulong Conn; public bool SkyLit; public double Ms; }
 
 sealed class Buf
 {
@@ -15,6 +15,13 @@ sealed class Buf
         int v = N * 12, a = N * Stride; if (v + 12 > V.Length) Array.Resize(ref V, V.Length * 2); if (a + Stride > A.Length) Array.Resize(ref A, A.Length * 2); ref byte p = ref V[v]; Unsafe.WriteUnaligned(ref p, x); Unsafe.WriteUnaligned(ref Unsafe.Add(ref p, 4), y); Unsafe.WriteUnaligned(ref Unsafe.Add(ref p, 8), z);
         ref byte q = ref A[a + Stride - 8]; Unsafe.WriteUnaligned(ref q, c0); Unsafe.WriteUnaligned(ref Unsafe.Add(ref q, 4), c1); N++; if (x < mn.X) mn.X = x; if (y < mn.Y) mn.Y = y; if (z < mn.Z) mn.Z = z; if (x > mx.X) mx.X = x; if (y > mx.Y) mx.Y = y; if (z > mx.Z) mx.Z = z;
     }
+    public void Pos(float x, float y, float z)
+    {
+        int v = N * 12; if (v + 12 > V.Length) Array.Resize(ref V, V.Length * 2); ref byte p = ref V[v]; Unsafe.WriteUnaligned(ref p, x); Unsafe.WriteUnaligned(ref Unsafe.Add(ref p, 4), y); Unsafe.WriteUnaligned(ref Unsafe.Add(ref p, 8), z);
+        N++; if (x < mn.X) mn.X = x; if (y < mn.Y) mn.Y = y; if (z < mn.Z) mn.Z = z; if (x > mx.X) mx.X = x; if (y > mx.Y) mx.Y = y; if (z > mx.Z) mx.Z = z;
+    }
+    /// <summary>Takes over the positions of another buffer from one vertex on.</summary>
+    public void Copy(Buf o, int from) { var f = MemoryMarshal.Cast<byte, float>(o.V.AsSpan(from * 12, (o.N - from) * 12)); for (int i = 0; i < f.Length; i += 3) Pos(f[i], f[i + 1], f[i + 2]); }
     public void Uv(float u, float v) { ref byte q = ref A[(N - 1) * Stride]; Unsafe.WriteUnaligned(ref q, u); Unsafe.WriteUnaligned(ref Unsafe.Add(ref q, 4), v); }
     public SurfData Take()
     {
@@ -29,7 +36,7 @@ sealed class Buf
 public sealed class Mesher
 {
     [ThreadStatic] static Mesher inst; public static Mesher Inst => inst ??= new();
-    const int P = 34, PP = P * P; readonly ushort[] b = new ushort[P * PP], l = new ushort[P * PP]; readonly byte[] tint = new byte[PP]; readonly Buf op = new(8), lv = new(16), gl = new(8), wa = new(8), fz = new(16);
+    const int P = 34, PP = P * P; readonly ushort[] b = new ushort[P * PP], l = new ushort[P * PP]; readonly byte[] tint = new byte[PP]; readonly Buf op = new(8), lv = new(16), gl = new(8), wa = new(8), fz = new(16), sh = new(0), ls = new(0); readonly uint[] sunny = new uint[32], leafy = new uint[32];
     struct Cell { public uint C0, L0, L1, L2, L3, Ao; } readonly Cell[] mask = new Cell[1024];
     static readonly uint[] spread = new uint[65536]; static readonly byte[][] norm = new byte[9][];
     static Mesher() { for (int i = 0; i < 65536; i++) spread[i] = (uint)(i >> 12 | (i >> 8 & 15) << 8 | (i >> 4 & 15) << 16 | (i & 15) << 24); for (int c = 1; c <= 8; c++) { norm[c] = new byte[256]; for (int v = 0; v < 256; v++) norm[c][v] = (byte)Math.Min(255, v * 17 / c); } norm[0] = new byte[256]; }
@@ -43,7 +50,7 @@ public sealed class Mesher
     {
         long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); var c = n[4]; var r = new MeshResult { Col = c, S = s, Rev = rev, Lod = lod }; var me = c.Sec[s]; op.Reset(); lv.Reset(); gl.Reset(); wa.Reset(); fz.Reset();
         if (me.Blocks == null && (me.Fill == 0 || Blocks.Opaque(me.Fill) && Buried(n, s))) { r.Conn = me.Fill == 0 ? ulong.MaxValue : 0; r.SkyLit = me.LightFill >= 0x1000; return r; }
-        Snapshot(n, s); Cubes(); Special(lod, c, s); r.Opaque = op.Take(); r.Leaves = lv.Take(); r.Glass = gl.Take(); r.Water = wa.Take(); r.Fuzz = fz.Take(); r.Conn = Connect(); r.SkyLit = false; for (int i = 0; i < l.Length; i += 3) if (l[i] >= 0x1000) { r.SkyLit = true; break; }
+        Snapshot(n, s); sh.Reset(); ls.Reset(); Cubes(); Special(lod, c, s); r.Shadow = sh.Take(); r.LeafShadow = ls.Take(); r.Opaque = op.Take(); r.Leaves = lv.Take(); r.Glass = gl.Take(); r.Water = wa.Take(); r.Fuzz = fz.Take(); r.Conn = Connect(); r.SkyLit = false; for (int i = 0; i < l.Length; i += 3) if (l[i] >= 0x1000) { r.SkyLit = true; break; }
         r.Ms = System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds; return r;
     }
     /// <summary>One loose block, lit evenly, for the hand, icons and falling blocks.</summary>
@@ -80,14 +87,14 @@ public sealed class Mesher
             int nd = Dir[f], ua = UA[f], va = VA[f]; int na = Math.Abs(nd); bool side = f != 2 && f != 3;
             for (int s = 0; s < 32; s++)
             {
-                int cnt = 0; int bs = (s + 1) * na; Array.Clear(mask);
+                int cnt = 0; int bs = (s + 1) * na; Array.Clear(mask); Array.Clear(sunny); Array.Clear(leafy); bool any = false, leaf = false;
                 for (int v = 0; v < 32; v++) for (int u = 0; u < 32; u++)
                     {
-                        int i = bs + (v + 1) * va + (u + 1) * ua; ushort q = b[i]; if ((Blocks.Flags[q >> 4] & BF.Cube) == 0) continue; int j = i + nd; if (Blocks.Opaque(b[j])) continue; var d = Blocks.All[q >> 4];
+                        int i = bs + (v + 1) * va + (u + 1) * ua; ushort q = b[i]; int j = i + nd; if ((Blocks.Flags[q >> 4] & BF.Cube) == 0) { if (q != 0 && f != 3 && Blocks.Shapes[q >> 4] == Shape.Leaves && !Blocks.Opaque(b[j]) && Blocks.Shapes[b[j] >> 4] != Shape.Leaves && (Blocks.Shapes[b[i - nd] >> 4] == Shape.Leaves && Blocks.Shapes[b[i - 2 * nd < 0 || i - 2 * nd >= b.Length ? i : i - 2 * nd] >> 4] == Shape.Leaves || (u * 7 + v * 13 + (u ^ v)) % 5 < 2)) { leafy[v] |= 1u << u; leaf = true; } continue; } if (Blocks.Opaque(b[j])) continue; var d = Blocks.All[q >> 4]; if (f != 3 && l[j] >= 0x1000) { sunny[v] |= 1u << u; any = true; }
                         int mat; uint rot = 0; if (d.Shape == Shape.Log) { int ax = q & 15; int fa = f >> 1; int la = ax == 1 ? 0 : ax == 2 ? 2 : 1; if (fa == la) mat = d.Top; else { mat = d.Side; rot = la == 1 ? 0u : (la == 0 ? (f >= 4 || f is 2 or 3 ? 1u : 0u) : (f < 2 ? 1u : 0u)); } } else mat = f == 2 ? d.Top : f == 3 ? d.Bottom : d.Side; if (q >> 4 == Blocks.LampSw && (q & 1) != 0) mat = d.Top;
                         uint ao = 0; ref var m = ref mask[v << 5 | u]; m.L0 = Corner(j, -ua, -va, ref ao); m.L1 = Corner(j, ua, -va, ref ao); m.L2 = Corner(j, ua, va, ref ao); m.L3 = Corner(j, -ua, va, ref ao); m.Ao = ao; uint tn = (d.Flags & BF.Biome) != 0 ? tint[i % PP] : 0u; m.C0 = (uint)mat & 255 | ((uint)mat >> 8 & 15 | (uint)f << 4 | rot << 7) << 8 | tn << 24 | 1u << 16; cnt++;
                     }
-                if (cnt == 0) continue;
+                if (leaf) Sunny(ls, leafy, f, s, .8f); if (cnt == 0) continue; if (any) Sunny(sh, sunny, f, s);
                 for (int v = 0; v < 32; v++) for (int u = 0; u < 32;)
                     {
                         ref var m = ref mask[v << 5 | u]; if (m.C0 == 0) { u++; continue; } int w = 1, h = 1;
@@ -99,6 +106,15 @@ public sealed class Mesher
                     }
             }
         }
+    }
+    /// <summary>Joins the faces the sun can reach into large plain ones, used only to cast shadows. Undersides and dark caves are left out: sun and moon stand above, and the shader keeps their light out of dark places. Leaves are set in, so that a tree does not darken its own outer leaves.</summary>
+    static void Sunny(Buf t, uint[] m, int f, int s, float inset = 0)
+    {
+        float d = s + ((f & 1) == 0 ? 1 - inset : inset); bool rev = f is 1 or 3 or 4; for (int v = 0; v < 32; v++) while (m[v] != 0)
+            {
+                uint row = m[v]; int u = System.Numerics.BitOperations.TrailingZeroCount(row), w = System.Numerics.BitOperations.TrailingZeroCount(~(row >> u)); if (w > 32 - u) w = 32 - u; uint bits = (w == 32 ? uint.MaxValue : (1u << w) - 1) << u; int h = 1; m[v] &= ~bits; while (v + h < 32 && (m[v + h] & bits) == bits) { m[v + h] &= ~bits; h++; }
+                for (int i = 0; i < 4; i++) { int k = (rev ? 4 - i : i) & 3; float cu = u + (k is 1 or 2 ? w : 0), cv = v + (k >= 2 ? h : 0); switch (f >> 1) { case 0: t.Pos(d, cv, cu); break; case 1: t.Pos(cu, d, cv); break; default: t.Pos(cu, cv, d); break; } }
+            }
     }
     [MethodImpl(MethodImplOptions.AggressiveInlining)] static bool Same(in Cell a, in Cell b) => a.C0 == b.C0 && a.Ao == b.Ao && a.L0 == b.L0 && b.L0 == b.L1 && b.L1 == b.L2 && b.L2 == b.L3;
     void Quad(int f, int s, int u, int v, int w, int h, in Cell m)
@@ -136,7 +152,7 @@ public sealed class Mesher
                 {
                     int i = (y + 1) * PP + (z + 1) * P + x + 1; ushort q = b[i]; if (q == 0) continue; int id = q >> 4; var sh = Blocks.Shapes[id];
                     if (sh == Shape.Cube && (Blocks.Flags[id] & BF.Opaque) != 0 || sh == Shape.Log) { if (Fancy && Mats.Plants > 0 && lod == 0 && (id == Blocks.Grass) && b[i + PP] == 0) Fuzz(x, y, z, i, wx0 + x, wz0 + z); else if (lod < 2 && b[i + PP] >> 4 == Blocks.Water && Blocks.Seabed(id)) SeaLife(col, x, y, z, i, id, wx0 + x, wy0 + y, wz0 + z); continue; }
-                    if (sh is Shape.Light or Shape.Air) continue; var d = Blocks.All[id];
+                    if (sh is Shape.Light or Shape.Air) continue; var d = Blocks.All[id]; int was = op.N;
                     switch (sh)
                     {
                         case Shape.Water: WaterCell(wa, x, y, z, i, d, 0); break;
@@ -148,11 +164,12 @@ public sealed class Mesher
                         default:
                             {
                                 for (int f = 0; f < 6; f++) nb[f] = b[i + Dir[f]]; int n = Blocks.Boxes(q, nb, boxes, true); CellLight(i); bool glass = (d.Flags & BF.Glass) != 0;
-                                if (d.Shape == Shape.Spike) { Spike(x, y, z, i, d, q, Hash.U(wx0 + x, wy0 + y, wz0 + z)); break; } if (d.Shape == Shape.Column && (q & 15) == 3) { Branch(x, y, z, i, d); break; } if (d.Shape == Shape.Column) { Round(x, y, z, i, d, q); break; }
+                                if (d.Shape == Shape.Spike) { if (lod == 0) Spike(x, y, z, i, d, q, Hash.U(wx0 + x, wy0 + y, wz0 + z)); break; } if (d.Shape == Shape.Column && (q & 15) == 3) { Branch(x, y, z, i, d, lod == 0 ? 7 : lod == 1 ? 4 : 3); break; } if (d.Shape == Shape.Column) { Round(x, y, z, i, d, q, lod == 0 ? 1 : 2); break; }
                                 for (int k = 0; k < n; k++) { bool gz = glass && boxes[k].Mat < 0; BoxFaces(gz ? gl : op, boxes[k], x, y, z, i, d, -1, gz); }
                                 break;
                             }
                     }
+                    if (op.N > was) { bool lit = l[i] >= 0x1000; for (int f = 0; f < 6 && !lit; f++) lit = l[i + Dir[f]] >= 0x1000; if (lit) this.sh.Copy(op, was); }
                 }
     }
     /// <summary>Dripstone and crystals: a cluster of leaning six-sided points, standing on the floor or hanging from the roof.</summary>
@@ -169,29 +186,29 @@ public sealed class Mesher
         }
     }
     /// <summary>A limb: tapering tubes from the middle of the block towards every piece of the same tree it touches, corners included.</summary>
-    void Branch(int x, int y, int z, int i, BlockDef d)
+    void Branch(int x, int y, int z, int i, BlockDef d, int m)
     {
         bool W(int j) => b[j] >> 4 == d.Id; Span<Vector3I> to = stackalloc Vector3I[26]; int n = 0; for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++)
                 { int k = (dx != 0 ? 1 : 0) + (dy != 0 ? 1 : 0) + (dz != 0 ? 1 : 0); if (k == 0 || !W(i + dx + dy * PP + dz * P)) continue; if (k > 1 && (dx != 0 && (dy | dz) != 0 && W(i + dy * PP + dz * P) || dy != 0 && (dx | dz) != 0 && W(i + dx + dz * P) || dz != 0 && (dx | dy) != 0 && W(i + dx + dy * PP) || k == 3 && (W(i + dx) || W(i + dy * PP) || W(i + dz * P)))) continue; to[n++] = new(dx, dy, dz); }
         if (n == 0) to[n++] = Vector3I.Up; bool slim = d.Key is "trunk_palm"; float r0 = slim ? .17f : d.Key == "cactus" ? .30f : n == 1 ? .15f : .21f; var o = new Vector3(.5f, .5f, .5f); Span<uint> li = stackalloc uint[14], ao = stackalloc uint[14]; for (int q = 0; q < n; q++)
         {
             bool trunk = (b[i + to[q].X + to[q].Y * PP + to[q].Z * P] & 15) != 3 && n > 0 && W(i + to[q].X + to[q].Y * PP + to[q].Z * P); var v = (Vector3)to[q]; var e = o + v * (trunk ? .75f : .5f); float r1 = slim ? .17f : d.Key == "cactus" ? .30f : trunk ? .30f : .19f; var ax = v.Normalized(); var s = (MathF.Abs(ax.Y) > .9f ? Vector3.Right : Vector3.Up).Cross(ax).Normalized(); var u = ax.Cross(s); bool flat = MathF.Abs(ax.Y) < .75f; var a = o - ax * .06f;
-            for (int k = 0; k < 7; k++) { float t = k * MathF.Tau / 7; var dir = s * MathF.Cos(t) + u * MathF.Sin(t); var p0 = a + dir * r0; var p1 = o + v * .5f; li[k] = Tri(p0.X, p0.Y, p0.Z, out ao[k]); var c1 = p1.Clamp(Vector3.Zero, Vector3.One); li[k + 7] = Tri(c1.X, c1.Y, c1.Z, out ao[k + 7]); }
-            for (int k = 0; k < 7; k++)
+            for (int k = 0; k < m; k++) { float t = k * MathF.Tau / m; var dir = s * MathF.Cos(t) + u * MathF.Sin(t); var p0 = a + dir * r0; var p1 = o + v * .5f; li[k] = Tri(p0.X, p0.Y, p0.Z, out ao[k]); var c1 = p1.Clamp(Vector3.Zero, Vector3.One); li[k + m] = Tri(c1.X, c1.Y, c1.Z, out ao[k + m]); }
+            for (int k = 0; k < m; k++)
             {
-                int k1 = (k + 1) % 7; float t0 = k * MathF.Tau / 7, t1 = (k + 1) * MathF.Tau / 7, tm = (t0 + t1) / 2; Vector3 D(float t) => s * MathF.Cos(t) + u * MathF.Sin(t); var nn = D(tm); var an = nn.Abs(); int f = an.X >= an.Y && an.X >= an.Z ? (nn.X > 0 ? 0 : 1) : an.Y >= an.Z ? (nn.Y > 0 ? 2 : 3) : nn.Z > 0 ? 4 : 5; uint rot = f < 2 ? flat ? 1u : 0 : f < 4 ? MathF.Abs(ax.X) > MathF.Abs(ax.Z) ? 1u : 0 : flat ? 1u : 0;
+                int k1 = (k + 1) % m; float t0 = k * MathF.Tau / m, t1 = (k + 1) * MathF.Tau / m, tm = (t0 + t1) / 2; Vector3 D(float t) => s * MathF.Cos(t) + u * MathF.Sin(t); var nn = D(tm); var an = nn.Abs(); int f = an.X >= an.Y && an.X >= an.Z ? (nn.X > 0 ? 0 : 1) : an.Y >= an.Z ? (nn.Y > 0 ? 2 : 3) : nn.Z > 0 ? 4 : 5; uint rot = f < 2 ? flat ? 1u : 0 : f < 4 ? MathF.Abs(ax.X) > MathF.Abs(ax.Z) ? 1u : 0 : flat ? 1u : 0;
                 int az = (int)MathF.Round(MathF.Atan2(nn.Z, nn.X) / MathF.Tau * 15 + 15) % 15, el = Math.Clamp((int)(MathF.Acos(Math.Clamp(nn.Y, -1, 1)) / MathF.PI * 8), 0, 7); uint c0 = (uint)d.Side & 255 | ((uint)d.Side >> 8 & 15 | (uint)f << 4 | rot << 7) << 8 | (uint)(136 + el * 15 + az) << 24;
-                void E(Vector3 g, uint l0, uint a0) => op.Vtx(x + g.X, y + g.Y, z + g.Z, c0 | a0 << 16, l0); var A = a + D(t0) * r0; var B = a + D(t1) * r0; var C = e + D(t1) * r1; var G = e + D(t0) * r1; if ((B - A).Cross(C - B).Dot(nn) < 0) { E(A, li[k], ao[k]); E(B, li[k1], ao[k1]); E(C, li[k1 + 7], ao[k1 + 7]); E(G, li[k + 7], ao[k + 7]); } else { E(G, li[k + 7], ao[k + 7]); E(C, li[k1 + 7], ao[k1 + 7]); E(B, li[k1], ao[k1]); E(A, li[k], ao[k]); }
+                void E(Vector3 g, uint l0, uint a0) => op.Vtx(x + g.X, y + g.Y, z + g.Z, c0 | a0 << 16, l0); var A = a + D(t0) * r0; var B = a + D(t1) * r0; var C = e + D(t1) * r1; var G = e + D(t0) * r1; if ((B - A).Cross(C - B).Dot(nn) < 0) { E(A, li[k], ao[k]); E(B, li[k1], ao[k1]); E(C, li[k1 + m], ao[k1 + m]); E(G, li[k + m], ao[k + m]); } else { E(G, li[k + m], ao[k + m]); E(C, li[k1 + m], ao[k1 + m]); E(B, li[k1], ao[k1]); E(A, li[k], ao[k]); }
             }
         }
     }
     /// <summary>Columns and tree trunks are eight-sided.</summary>
-    void Round(int x, int y, int z, int i, BlockDef d, ushort q)
+    void Round(int x, int y, int z, int i, BlockDef d, ushort q, int step)
     {
         int ax = q & 15; bool trunk = d.Tab == "Wood" && d.Key.StartsWith("trunk"), flare = trunk && ax == 0 && Blocks.Opaque(b[i - PP]); bool fir = d.Key is "trunk_spruce" or "trunk_pine"; float r = fir ? .33f : trunk ? .43f : d.Tab == "Wood" ? .46f : .42f; int axisN = ax == 1 ? 1 : ax == 2 ? P : PP; bool capA = !(b[i + axisN] == q || Blocks.Opaque(b[i + axisN])), capB = !(b[i - axisN] == q || Blocks.Opaque(b[i - axisN]));
-        for (int k = 0; k < 8; k++)
+        for (int k = 0; k < 8; k += step)
         {
-            float a0 = (k + .5f) * MathF.PI / 4, a1 = (k + 1.5f) * MathF.PI / 4, am = (a0 + a1) / 2; int f; float c = MathF.Cos(am), s = MathF.Sin(am); int near = MathF.Abs(c) >= MathF.Abs(s) - .001f ? (c > 0 ? 0 : 1) : (s > 0 ? 2 : 3); // side in the ring plane
+            float a0 = (step == 1 ? k + .5f : k - 1) * MathF.PI / 4, a1 = a0 + step * MathF.PI / 4, am = (a0 + a1) / 2; int f; float c = MathF.Cos(am), s = MathF.Sin(am); int near = MathF.Abs(c) >= MathF.Abs(s) - .001f ? (c > 0 ? 0 : 1) : (s > 0 ? 2 : 3); // side in the ring plane
             f = ax switch { 1 => near switch { 0 => 2, 1 => 3, 2 => 4, _ => 5 }, 2 => near switch { 0 => 0, 1 => 1, 2 => 2, _ => 3 }, _ => near switch { 0 => 0, 1 => 1, 2 => 4, _ => 5 } }; uint rot = ax == 0 ? 0u : 1u; if (ax == 2 && f >= 2) rot = 0;
             uint c0 = (uint)d.Side & 255 | ((uint)d.Side >> 8 & 15 | (uint)f << 4 | rot << 7) << 8 | (uint)(128 + (int)(am * 4 / MathF.PI + .01f) % 8) << 24;
             Vector3 V(float a, float t) { float r1 = flare && t < .5f ? r * 1.42f : r; float p = .5f + MathF.Cos(a) * r1, w = .5f + MathF.Sin(a) * r1; return ax switch { 1 => new(t, p, w), 2 => new(p, w, t), _ => new(p, t, w) }; }
@@ -199,7 +216,7 @@ public sealed class Mesher
             bool flip = ax != 0; if (flip) { E(V(a0, 0)); E(V(a0, 1)); E(V(a1, 1)); E(V(a1, 0)); } else { E(V(a1, 0)); E(V(a1, 1)); E(V(a0, 1)); E(V(a0, 0)); }
             if (k % 2 == 0) for (int e = 0; e < 2; e++) if (e == 0 ? capA : capB)
                     {   // each cap quad covers a quarter of the octagon
-                        int cf = ax switch { 1 => 0, 2 => 4, _ => 2 } + e; uint save = c0; c0 = (uint)d.Top & 255 | ((uint)d.Top >> 8 & 15 | (uint)cf << 4) << 8; float t = 1 - e, a2 = a1 + MathF.PI / 4; Vector3 m = ax switch { 1 => new(t, .5f, .5f), 2 => new(.5f, .5f, t), _ => new(.5f, t, .5f) }; bool fl = (e == 0) != (ax == 0); if (fl) { E(m); E(V(a0, t)); E(V(a1, t)); E(V(a2, t)); } else { E(m); E(V(a2, t)); E(V(a1, t)); E(V(a0, t)); } c0 = save;
+                        int cf = ax switch { 1 => 0, 2 => 4, _ => 2 } + e; uint save = c0; c0 = (uint)d.Top & 255 | ((uint)d.Top >> 8 & 15 | (uint)cf << 4) << 8; float t = 1 - e, a2 = step == 1 ? a1 + MathF.PI / 4 : a1; Vector3 m = ax switch { 1 => new(t, .5f, .5f), 2 => new(.5f, .5f, t), _ => new(.5f, t, .5f) }; bool fl = (e == 0) != (ax == 0); if (fl) { E(m); E(V(a0, t)); E(V(a1, t)); E(V(a2, t)); } else { E(m); E(V(a2, t)); E(V(a1, t)); E(V(a0, t)); } c0 = save;
                     }
         }
     }
