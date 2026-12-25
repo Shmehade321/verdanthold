@@ -93,6 +93,7 @@ sequenceDiagram
 - The notice is signed with ECDSA P-256. The private key is not in this repository or on GitHub, so someone who took over the GitHub account could not make installed games accept a false update.
 - A notice for the same or an older version is ignored.
 - A file that does not match is deleted and never started. It is checked again right before it starts.
+- An antivirus may hold a new installer while it looks at it. The game waits for up to ten minutes and does nothing to get around it. If the antivirus calls the file harmful, the update stops.
 - The signature protects updates only. The first download is protected by HTTPS and by GitHub, so get it from the releases page of this repository.
 
 ## Developer options

@@ -63,7 +63,7 @@ public sealed class Updater
     /// <summary>Downloads the installer and checks it. A broken connection is picked up where it stopped, a few times. A file that does not match is deleted.</summary>
     public async Task Download(CancellationToken stop)
     {
-        System.IO.Directory.CreateDirectory(store); var to = System.IO.Path.Combine(store, Pick.File); Progress = 0; bool good = false;
+        System.IO.Directory.CreateDirectory(store); var to = System.IO.Path.Combine(store, Pick.File); Progress = 0; bool good = false; if (Ready == to && await Task.Run(() => Same(to), stop)) { Progress = 1; return; } Ready = null;
         try
         {
             using (var f = System.IO.File.Create(to)) for (int left = 5; ; left--)
@@ -71,11 +71,12 @@ public sealed class Updater
                 try { await Fetch(f, stop); break; }
                 catch (Exception e) when (left > 0 && !stop.IsCancellationRequested && (e is System.IO.IOException or HttpRequestException { StatusCode: null } or OperationCanceledException)) { GD.Print("update download: ", e.Message); await Task.Delay(Retry, stop); }
             }
-            await Task.Run(() => { using var f = System.IO.File.OpenRead(to); good = f.Length == Pick.Size && Hash(f) == Pick.Sha256; }, stop);
+            good = await Task.Run(() => Same(to), stop);
             if (!good) throw new InvalidOperationException("the download does not match the update notice"); Ready = to;
         }
         finally { if (!good) try { System.IO.File.Delete(to); } catch (System.IO.IOException) { } }
     }
+    bool Same(string file) { try { using var f = System.IO.File.OpenRead(file); return f.Length == Pick.Size && Hash(f) == Pick.Sha256; } catch (System.IO.FileNotFoundException) { return false; } }
     public int Retry = 3000;
     async Task Fetch(System.IO.FileStream f, CancellationToken stop)
     {
@@ -90,9 +91,23 @@ public sealed class Updater
     }
 
     /// <summary>Starts the installer, which waits for the game to close and opens the new version. The file is checked once more and kept from being swapped until it runs.</summary>
-    public void Install()
+    void Install(CancellationToken stop)
     {
         using var f = new System.IO.FileStream(Ready, System.IO.FileMode.Open, System.IO.FileAccess.Read, System.IO.FileShare.Read); if (f.Length != Pick.Size || Hash(f) != Pick.Sha256) throw new InvalidOperationException("the installer was changed after the download");
-        var p = new System.Diagnostics.ProcessStartInfo(Ready) { UseShellExecute = false }; foreach (var a in new[] { "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/FROMGAME=1", "/DIR=" + game }) p.ArgumentList.Add(a); using var _ = System.Diagnostics.Process.Start(p);
+        var p = new System.Diagnostics.ProcessStartInfo(Ready) { UseShellExecute = false }; foreach (var a in new[] { "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/FROMGAME=1", "/DIR=" + game }) p.ArgumentList.Add(a);
+        // asking Windows can take a minute; the installer changes nothing before the game closes, so it can still be stopped here
+        stop.ThrowIfCancellationRequested(); using var run = Launch(p); if (!stop.IsCancellationRequested) return; try { run?.Kill(true); } catch (InvalidOperationException) { } throw new OperationCanceledException(stop);
+    }
+    public Func<System.Diagnostics.ProcessStartInfo, System.Diagnostics.Process> Launch = System.Diagnostics.Process.Start; public int Hold = 10000, Limit = 600000; public bool Held;
+    /// <summary>Installs. An antivirus may hold a new file for some minutes while it looks at it, and Windows then says that access is denied. So this keeps trying, away from the main thread, because even asking can take a minute.</summary>
+    public async Task Start(CancellationToken stop)
+    {
+        Held = false; var since = System.Diagnostics.Stopwatch.StartNew();
+        while (true)
+        {
+            try { await Task.Run(() => Install(stop), stop); return; }
+            catch (System.ComponentModel.Win32Exception e) when (e.NativeErrorCode == 5) { GD.Print("update: the installer is held, ", since.ElapsedMilliseconds / 1000, " s so far"); if (since.ElapsedMilliseconds + Hold > Limit) throw new InvalidOperationException("your antivirus has not released the installer yet. You can try again later"); Held = true; }
+            await Task.Delay(Hold, stop);
+        }
     }
 }
