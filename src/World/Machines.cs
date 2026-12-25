@@ -9,7 +9,7 @@ public sealed partial class World
     void Watch(Vector3I p, ushort was, ushort b)
     {
         for (int f = 0; f < 6; f++) { var q = p - Blocks.Face[f]; ushort o = Get(q); if (o >> 4 == Blocks.Observer && (o & 7) == f && seen.Add(q)) Sched(q, 2); }
-        if (was >> 4 != b >> 4) { if (was >> 4 == Blocks.Dispenser) Keep(p, null); if (was >> 4 == Blocks.Comparator) levels.Remove(p); if (b >> 4 == Blocks.Sensor) sensors.Add(p); if (was >> 4 is var w && (w == Blocks.Note || w == Blocks.Dispenser)) powered.Remove(p); }
+        if (was >> 4 != b >> 4) { if (was >> 4 == Blocks.Dispenser || was >> 4 == Blocks.Hopper) Keep(p, null); if (was >> 4 == Blocks.Comparator) levels.Remove(p); if (b >> 4 == Blocks.Sensor) sensors.Add(p); if (was >> 4 is var w && (w == Blocks.Note || w == Blocks.Dispenser)) powered.Remove(p); }
     }
     public string Kept(Vector3I p) => Col(p.X >> 5, p.Z >> 5)?.Data.GetValueOrDefault(p.Y << 10 | (p.Z & 31) << 5 | p.X & 31);
     public void Keep(Vector3I p, string s) { var c = Col(p.X >> 5, p.Z >> 5); if (c == null) return; int k = p.Y << 10 | (p.Z & 31) << 5 | p.X & 31; lock (c.Furn) if (s == null) c.Data.Remove(k); else c.Data[k] = s; c.Modified = true; }
@@ -21,12 +21,20 @@ public sealed partial class World
         int was = (b & 4) != 0 ? levels.GetValueOrDefault(p, 15) : 0; if (v == was && levels.ContainsKey(p)) return; levels[p] = v; if (v > 0 != ((b & 4) != 0)) Set(p, (ushort)(b ^ 4)); Around(p + Blocks.Facing[f], 0); Touch(p + Blocks.Facing[f]);
     }
     /// <summary>How full the furniture standing in a cell is, 0 to 15.</summary>
-    int Fullness(Vector3I c) { if (G == null) return 0; if (Get(c) >> 4 == Blocks.Dispenser) return Kept(c) != null ? 15 : 0; var m = (Vector3)c + new Vector3(.5f, .4f, .5f); foreach (var f in G.Furn.Live) { if (f.Pos.DistanceTo(m) > 3 || !FurnDefs.ByKey.TryGetValue(f.Type, out var d)) continue; if ((d.Act & (FA.Store | FA.Item)) == 0 || !Furniture.Bounds(d, f.Pos, f.Rot).Grow(.15f).HasPoint(m)) continue; if ((d.Act & FA.Item) != 0) return string.IsNullOrEmpty(f.Data) ? 0 : 1 + (f.State & 7); int n = (f.Data ?? "").Split('|').Count(s => s != ""); return n == 0 ? 0 : 1 + n * 14 / 27; } return 0; }
+    int Fullness(Vector3I c) { if (G == null) return 0; if (Get(c) >> 4 is var ci && (ci == Blocks.Dispenser || ci == Blocks.Hopper)) return Kept(c) != null ? 15 : 0; var m = (Vector3)c + new Vector3(.5f, .4f, .5f); foreach (var f in G.Furn.Live) { if (f.Pos.DistanceTo(m) > 3 || !FurnDefs.ByKey.TryGetValue(f.Type, out var d)) continue; if ((d.Act & (FA.Store | FA.Item)) == 0 || !Furniture.Bounds(d, f.Pos, f.Rot).Grow(.15f).HasPoint(m)) continue; if ((d.Act & FA.Item) != 0) return string.IsNullOrEmpty(f.Data) ? 0 : 1 + (f.State & 7); int n = (f.Data ?? "").Split('|').Count(s => s != ""); return n == 0 ? 0 : 1 + n * 14 / 27; } return 0; }
     void Machine(Vector3I p, ushort b)
     {
-        int id = b >> 4, st = b & 15; if (id == Blocks.Observer) { if ((st & 8) != 0) { Set(p, (ushort)(b & ~8)); Around(p - Blocks.Face[st & 7], 0); } else if (seen.Contains(p)) { Set(p, (ushort)(b | 8)); Around(p - Blocks.Face[st & 7], 0); Sched(p, 3); } seen.Remove(p); return; }
+        int id = b >> 4, st = b & 15; if (id == Blocks.Hopper) { Pass(p, st & 7); return; } if (id == Blocks.Observer) { if ((st & 8) != 0) { Set(p, (ushort)(b & ~8)); Around(p - Blocks.Face[st & 7], 0); } else if (seen.Contains(p)) { Set(p, (ushort)(b | 8)); Around(p - Blocks.Face[st & 7], 0); Sched(p, 3); } seen.Remove(p); return; }
         bool pw = Powered(p, null), mem = powered.Contains(p); if (pw == mem) return; if (pw) powered.Add(p); else powered.Remove(p); if (!pw || G == null) return; if (id == Blocks.Note) Ring(p, b); else Dispense(p, b);
     }
+    /// <summary>A hopper takes one item at a time from the cupboard or hopper above it and hands it to whatever it points at. A signal stops it.</summary>
+    void Pass(Vector3I p, int f)
+    {
+        if (G == null || Powered(p, null)) return; bool moved = false; var to = p + Blocks.Face[f]; string has = Kept(p); if (has != null && Give(to, has)) { Keep(p, null); has = null; moved = true; } if (has == null && Take(p + Vector3I.Up) is { } got) { Keep(p, got); moved = true; } if (moved) { G.Audio.Play("click", p, .15f); foreach (var d in Blocks.Face) { Touch(p + d); Touch(to + d); } Sched(p, 8); }
+    }
+    FurnItem Store(Vector3I c) { var m = (Vector3)c + new Vector3(.5f, .4f, .5f); foreach (var f in G.Furn.Live) if (f.Pos.DistanceTo(m) < 3 && FurnDefs.ByKey.TryGetValue(f.Type, out var d) && (d.Act & FA.Store) != 0 && Furniture.Bounds(d, f.Pos, f.Rot).Grow(.15f).HasPoint(m)) return f; return null; }
+    string Take(Vector3I c) { if (Get(c) >> 4 == Blocks.Hopper) { var k = Kept(c); if (k != null) Keep(c, null); return k; } if (Store(c) is not { } f) return null; var q = (f.Data ?? "").Split('|'); int i = Array.FindIndex(q, s => s != ""); if (i < 0) return null; var it = q[i]; q[i] = ""; f.Data = string.Join('|', q); G.Furn.ColOf(f).Modified = true; return it; }
+    bool Give(Vector3I c, string it) { int id = Get(c) >> 4; if (id == Blocks.Hopper || id == Blocks.Dispenser) { if (Kept(c) != null) return false; Keep(c, it); return true; } if (Store(c) is not { } f) return false; var q = (f.Data ?? "").Split('|').ToList(); while (q.Count < 27) q.Add(""); int i = q.IndexOf(""); if (i < 0) return false; q[i] = it; f.Data = string.Join('|', q); G.Furn.ColOf(f).Modified = true; return true; }
     static readonly string[] voices = { "note_harp", "note_bass", "note_bell", "note_drum", "note_flute" };
     /// <summary>The block underneath picks the instrument: wood is a bass, glass a bell, stone a drum, cloth a flute, anything else a harp.</summary>
     public void Ring(Vector3I p, ushort b) { ushort u = Get(p + Vector3I.Down); int v = u == 0 ? 0 : Blocks.All[u >> 4].Sound switch { Snd.Wood => 1, Snd.Glass => 2, Snd.Stone => 3, Snd.Cloth => 4, _ => 0 }; G.Audio.Note(voices[v], (Vector3)p + Vector3.One * .5f, MathF.Pow(2, ((b & 15) - 6) / 12f)); G.Fx.Sparkle((Vector3)p + new Vector3(.5f, 1.15f, .5f)); }

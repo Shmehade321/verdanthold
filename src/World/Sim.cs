@@ -11,7 +11,7 @@ public sealed partial class World
     void TouchWire(Vector3I p) { if (Get(p) >> 4 == Blocks.Wire) Sched(p, 1); }
     void Touch(Vector3I p)
     {
-        ushort b = Get(p); if (b == 0) return; int id = b >> 4; var s = Blocks.Shapes[id]; if (s == Shape.Water) Sched(p, 4); else if (s == Shape.Lava) Sched(p, 12); else if (Blocks.Has(b, BF.Falls)) Sched(p, 2); else if (s is Shape.Wire or Shape.Repeater or Shape.Door or Shape.Gate or Shape.Trapdoor or Shape.Piston || id == Blocks.LampSw || id == Blocks.Tnt || id == Blocks.TorchPow || id == Blocks.Note || id == Blocks.Dispenser || id == Blocks.RailPower || id == Blocks.Observer && (b & 8) != 0 || id == Blocks.RailDetect && (b & 8) != 0) Sched(p, id == Blocks.Comparator || id == Blocks.Observer ? 2 : id == Blocks.RailDetect ? 8 : s == Shape.Repeater ? ((b & 8) != 0 ? 8 : 2) : id == Blocks.TorchPow ? 2 : 1); else if (s == Shape.Button && (b & 8) != 0) Sched(p, 20); else if (s == Shape.Plate && (b & 1) != 0) Sched(p, 12);
+        ushort b = Get(p); if (b == 0) return; int id = b >> 4; var s = Blocks.Shapes[id]; if (s == Shape.Water) Sched(p, 4); else if (s == Shape.Lava) Sched(p, 12); else if (Blocks.Has(b, BF.Falls)) Sched(p, 2); else if (s is Shape.Wire or Shape.Repeater or Shape.Door or Shape.Gate or Shape.Trapdoor or Shape.Piston || id == Blocks.LampSw || id == Blocks.Tnt || id == Blocks.TorchPow || id == Blocks.Note || id == Blocks.Dispenser || id == Blocks.Hopper || id == Blocks.RailPower || id == Blocks.Observer && (b & 8) != 0 || id == Blocks.RailDetect && (b & 8) != 0) Sched(p, id == Blocks.Comparator || id == Blocks.Observer ? 2 : id == Blocks.RailDetect ? 8 : s == Shape.Repeater ? ((b & 8) != 0 ? 8 : 2) : id == Blocks.TorchPow ? 2 : 1); else if (s == Shape.Button && (b & 8) != 0) Sched(p, 20); else if (s == Shape.Plate && (b & 1) != 0) Sched(p, 12);
         if (!Supported(p, b)) { G?.Fx.Break(p, b, this); Set(p, 0); }
     }
     public bool Supported(Vector3I p, ushort b)
@@ -77,7 +77,7 @@ public sealed partial class World
     void Push(Vector3I p, ushort b, bool ext)
     {
         var d = Blocks.Face[b & 7]; if (ext) { var line = new List<Vector3I>(); var q = p + d; while (!Blocks.Has(Get(q), BF.Replace)) { ushort o = Get(q); if (line.Count >= 10 || o >> 4 == Blocks.Bedrock || o >> 4 == Blocks.PistonHead || o >> 4 == Blocks.Dispenser || Blocks.Sh(o) is Shape.Door or Shape.Piston && (o & 8) != 0 || q.Y is < 1 or > 254) return; line.Add(q); q += d; } for (int i = line.Count - 1; i >= 0; i--) Set(line[i] + d, Get(line[i])); Set(p, (ushort)(b | 8), false); Set(p + d, (ushort)(Blocks.PistonHead << 4 | b & 7)); G?.Ents.Shove(p + d, d); }
-        else { Set(p, (ushort)(b & ~8), false); if (Get(p + d) >> 4 == Blocks.PistonHead) { ushort pull = Get(p + d * 2); if (pull != 0 && !Blocks.Has(pull, BF.Replace) && pull >> 4 != Blocks.Bedrock && pull >> 4 != Blocks.Dispenser && Blocks.Sh(pull) is not (Shape.Door or Shape.PistonHead or Shape.Piston)) { Set(p + d * 2, 0); Set(p + d, pull); } else Set(p + d, 0); } }
+        else { Set(p, (ushort)(b & ~8), false); if (Get(p + d) >> 4 == Blocks.PistonHead) { ushort pull = b >> 4 == Blocks.Sticky ? Get(p + d * 2) : (ushort)0; if (pull != 0 && !Blocks.Has(pull, BF.Replace) && pull >> 4 != Blocks.Bedrock && pull >> 4 != Blocks.Dispenser && Blocks.Sh(pull) is not (Shape.Door or Shape.PistonHead or Shape.Piston)) { Set(p + d * 2, 0); Set(p + d, pull); } else Set(p + d, 0); } }
         G?.Audio.Play("piston", (Vector3)p, .6f);
     }
     // ---- fluids ----
