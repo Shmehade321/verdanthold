@@ -9,7 +9,7 @@ public sealed class Section
     public int MeshRev, Applied; // newest requested and newest shown mesh
     public bool Any => Blocks != null || Fill != 0;
 }
-public sealed class FurnItem { public int Id; public string Type; public Godot.Vector3 Pos; public int Rot; public int State; public string Data; public object Node; public Godot.Vector3I Lit; public bool HasLight; }
+public sealed class FurnItem { public int Id; public string Type; public Godot.Vector3 Pos; public int Rot; public int State; public string Data; public object Node; public Godot.Vector3I Lit; public Godot.Vector4 SentLit; public Godot.Vector3 SentGlow; public bool HasLight; }
 
 public sealed class Column
 {

@@ -4,7 +4,7 @@ namespace Verdanthold;
 /// <summary>Loads the packed texture arrays and builds the shared materials.</summary>
 public static class Mats
 {
-    public static ShaderMaterial Solid, Leaf, Fuzz, Glass, Water; public static readonly Dictionary<string, int> Layer = new(); public static readonly List<Color> LayerAvg = new(); public static ImageTexture Table; public static NoiseTexture2D dummy; public static Texture2DArray TexA, TexN, TexLeaf; public static Texture2D NoiseTex, WaveTex; static int loadedSkip = -1; public static int Plants = 2;
+    public static ShaderMaterial Solid, Leaf, Fuzz, Glass, Water; public static readonly StandardMaterial3D Shadow = new() { ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded }; public static readonly Dictionary<string, int> Layer = new(); public static readonly List<Color> LayerAvg = new(); public static ImageTexture Table; public static NoiseTexture2D dummy; public static Texture2DArray TexA, TexN, TexLeaf; public static Texture2D NoiseTex, WaveTex; static int loadedSkip = -1; public static int Plants = 2;
     public static Shader Sh(string n) => GD.Load<Shader>($"res://shaders/{n}.gdshader");
     static Texture2DArray LoadPack(string path, int skip, Dictionary<string, int> names, List<Color> avg, string[] order = null)
     {

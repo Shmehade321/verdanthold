@@ -11,7 +11,7 @@ public sealed partial class Probe
     async Task Tests(string which)
     {
         gy = W.TopSolid(0, 0); await Settle(); var want = which == "" ? null : which.Split(','); async Task T(string n, Func<Task> f) { if (want != null && !want.Contains(n)) return; GD.Print("-- ", n); try { await f(); } catch (Exception e) { Check(n + " threw", false, e.ToString()); } }
-        await T("move", Move); await T("build", Build); await T("shapes", ShapesAll); await T("furniture", FurnAll); await T("signals", Signals); await T("fluids", Fluids); await T("nature", Nature); await T("edit", EditTools); await T("save", SaveLoad); await T("ride", Ride); await T("screens", Screens); await T("commands", Cmds);
+        await T("move", Move); await T("build", Build); await T("shapes", ShapesAll); await T("furniture", FurnAll); await T("signals", Signals); await T("fluids", Fluids); await T("nature", Nature); await T("edit", EditTools); await T("save", SaveLoad); await T("ride", Ride); await T("screens", Screens); await T("commands", Cmds); await T("leave", LeaveWorld);
     }
     async Task Move()
     {
@@ -85,6 +85,15 @@ public sealed partial class Probe
         var o = await Area(9); G.P.Fly = false; G.P.Position = o + new Vector3(8, 0, 14); await Secs(.5); var h = G.Ents.Spawn("horse", (Vector3)o + new Vector3(8, 0, 12), true); await Frames(3); G.Look = new Aim { Any = true, Mob = h, Pos = h.Pos }; G.Hot[0] = "brick"; G.Slot = 0; G.Press(false); Check("mount horse", G.P.Riding != null); G.P.Yaw = 0; var p0 = G.P.Position; Keys.Fake("forward", true); await Secs(1.5); Keys.ClearFake(); Check("horse carries you", G.P.Position.DistanceTo(p0) > 3, $"{G.P.Position.DistanceTo(p0):0.0} m"); Keys.Fake("sneak", true); await Secs(.3); Keys.ClearFake(); Check("get off", G.P.Riding == null); G.Ents.Clear();
         for (int x = 0; x < 18; x++) for (int z = 0; z < 8; z++) W.Set(o + new Vector3I(x, 0, z), x is 0 or 17 || z is 0 or 7 ? B("brick") : B("water"), false); await Frames(3); var b = new Boat { Position = (Vector3)o + new Vector3(4, 1, 4) }; G.AddVehicle(b); await Secs(1); Check("boat floats", Math.Abs(b.Position.Y - o.Y - .7f) < .25f, $"{b.Position.Y - o.Y:0.00}"); G.P.Riding = b; b.Rider = G.P; b.Yaw = -MathF.PI / 2; p0 = b.Position; Keys.Fake("forward", true); await Secs(2); Keys.ClearFake(); Check("boat moves", b.Position.DistanceTo(p0) > 2, $"{b.Position.DistanceTo(p0):0.0} m"); G.P.Riding = null; b.Rider = null;
         for (int x = 1; x < 14; x++) W.Set(o + new Vector3I(x, 0, 12), B("rail", 1)); var c = new Cart { Position = (Vector3)o + new Vector3(2.5f, .1f, 12.5f) }; G.AddVehicle(c); await Frames(5); G.P.Riding = c; c.Rider = G.P; G.P.Yaw = -MathF.PI / 2; p0 = c.Position; Keys.Fake("forward", true); await Secs(2); Keys.ClearFake(); Check("minecart runs on rails", c.Position.X - p0.X > 3 && Math.Abs(c.Position.Z - p0.Z) < .3f, $"{c.Position - p0}"); G.P.Riding = null; c.Rider = null; G.P.Fly = true;
+    }
+    /// <summary>Leaves a world twice, the way a player does, and looks for the title menu each time.</summary>
+    async Task LeaveWorld()
+    {
+        ushort lone = Blocks.B("stone_bricks", 0); Mesher.Inst.Single(lone, 0xF000, 0); int pts = Mesher.Inst.ShadowPoints; for (int k = 0; k < 50; k++) Mesher.Inst.Single(lone, 0xF000, 0); Check("held blocks do not pile up shadow data", pts > 0 && Mesher.Inst.ShadowPoints == pts, $"{pts}"); Check("rests when nobody plays", Main.Rest(true, false, false) == 0 && Main.Rest(true, false, true) == 30 && Main.Rest(false, false, false) == 10 && Main.Rest(false, true, true) == 0); for (int n = 1; n <= 2; n++)
+        {
+            M.Title(); await Secs(.5); G = M.Create("probe" + System.Environment.ProcessId, "7", true, false, true); bool on = await Until(() => G.Ready2, 40); Check($"world {n} opens from the title", on); G.Hud.OpenPause(); await Frames(5); G.Leave(); await Secs(1);
+            var b = M.FindChildren("*", "Button", true, false).Cast<Button>().Where(x => x.IsVisibleInTree()).Select(x => x.Text).ToArray(); Check($"title menu after leaving {n}", b.Contains("New world") && b.Contains("Settings") && b.Contains("Quit"), string.Join(", ", b)); Check($"mouse is free after leaving {n}", Input.MouseMode == Input.MouseModeEnum.Visible);
+        }
     }
     async Task Screens()
     {

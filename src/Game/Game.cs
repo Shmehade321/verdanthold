@@ -45,7 +45,7 @@ public sealed partial class Game : Node3D
     void Weather(float dt, Vector3 c)
     {
         if (!Demo && !Sky.Frozen && (weather -= dt) < 0) { if (Sky.RainTarget > 0) { Sky.RainTarget = 0; weather = 400 + rnd.Next(700); } else { Sky.RainTarget = .5f + rnd.NextSingle() * .5f; Sky.Thunder = rnd.Next(2) == 0; weather = 120 + rnd.Next(200); } }
-        var b = W.BiomeAt(Mathf.FloorToInt(c.X), Mathf.FloorToInt(c.Z)); bool dry = b is Biome.Desert or Biome.Badlands, snow = Temp < -.4f; rain2.Visible = Sky.Rain > .02f && !dry && !Sky.Under; rainMat.SetShaderParameter("amount", Sky.Rain * (Settings.D.Quality == 0 ? .5f : 1)); rainMat.SetShaderParameter("snow", snow ? 1f : 0f); var f = Sky.FogCol; rainMat.SetShaderParameter("tint", snow ? new Vector3(f.R, f.G, f.B) * 1.6f + Vector3.One * .05f : new Vector3(f.R, f.G, f.B) * 1.35f + Vector3.One * .03f);
+        bool wet = Sky.Rain > .02f, dry = wet && W.BiomeAt(Mathf.FloorToInt(c.X), Mathf.FloorToInt(c.Z)) is Biome.Desert or Biome.Badlands, snow = Temp < -.4f; rain2.Visible = wet && !dry && !Sky.Under; if (rain2.Visible) { rainMat.SetShaderParameter("amount", Sky.Rain * (Settings.D.Quality == 0 ? .5f : 1)); rainMat.SetShaderParameter("snow", snow ? 1f : 0f); var f = Sky.FogCol; rainMat.SetShaderParameter("tint", snow ? new Vector3(f.R, f.G, f.B) * 1.6f + Vector3.One * .05f : new Vector3(f.R, f.G, f.B) * 1.35f + Vector3.One * .03f); }
         if (Sky.Rain > .7f && Sky.Thunder && rnd.NextDouble() < dt / 13) { Sky.Flash = 1; float d = rnd.NextSingle(); thunder = .3 + d * 2; thV = 1.1f - d * .6f; } if (thunder > 0 && (thunder -= dt) <= 0) Audio.Ui("thunder", thV);
     }
     double thunder; float thV;
