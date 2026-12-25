@@ -31,6 +31,8 @@ public sealed partial class Probe
         async Task<FurnItem> Put(string k, Vector3 s, Vector3? at = null) { await Click((at ?? mid) + s * 5 + Vector3.Up * 2.2f, at ?? mid, false, "f:" + k); var f = G.Furn.Live.Last(); G.Furn.Remove(f); return f; }
         var f0 = await Put("ArmChair_01", Sides[1]); G.Rot = 2; var f1 = await Put("ArmChair_01", Sides[1]); var f2 = await Put("ArmChair_01", Sides[1]); var f3 = await Put("Sofa_01", Sides[1]);
         Check("turning adds to the direction and stays for the same piece", (f1.Rot - f0.Rot & 15) == 2 && f2.Rot == f1.Rot, $"{f0.Rot} {f1.Rot} {f2.Rot}"); Check("another piece starts straight", Front(f3).Dot(Sides[1]) > .9f, $"{f3.Rot}");
+        // turned with a new kind in hand before anything is in reach
+        await Put("Ottoman_01", Sides[1]); G.Hot[0] = "f:GreenChair_01"; G.P.Position += Vector3.Up * 30; G.P.Pitch = 1; await Frames(4); G.TurnHeld(2); await Frames(2); var f4 = await Put("GreenChair_01", Sides[1]); Check("turning before aiming is kept", (f4.Rot - f0.Rot & 15) == 2, $"{f0.Rot} {f4.Rot}");
         // against a wall, seen at an angle
         for (int x = 2; x < 15; x++) for (int y = 0; y < 3; y++) W.Set(o + new Vector3I(x, y, 4), B("brick"), false); var wall = (Vector3)o + new Vector3(8.5f, .6f, 5); await Click(wall + new Vector3(4, 1.2f, 2.5f), wall, false, "f:GothicCabinet_01"); var g = G.Furn.Live.Last(); Check("a cabinet stands with its back to the wall", Front(g).Dot(Vector3.Back) > .9f && g.Pos.Z > o.Z + 5, $"{g.Rot} {g.Pos}");
         // picking a turned piece gives the same turn back
