@@ -1,0 +1,34 @@
+using Godot;
+namespace Verdanthold;
+
+/// <summary>Sound: pooled 3D voices, quiet loops that follow the surroundings, and slow music.</summary>
+public sealed partial class Audio : Node
+{
+    readonly Dictionary<string, List<AudioStream>> set = new(); readonly List<AudioStreamPlayer3D> pool = new(); readonly List<AudioStreamPlayer> flat = new(); readonly Dictionary<string, AudioStreamPlayer> loops = new(); readonly Dictionary<FurnItem, AudioStreamPlayer3D> radios = new(); AudioStreamPlayer music; double nextMusic = 6; int lastTrack = -1, n2, n3; readonly Random r = new(); public Game G; public bool Mute; double probe; float leaves, water, fire, open; public string Track = "";
+    public override void _Ready()
+    {
+        foreach (var b in new[] { "Sfx", "Ambient", "Music" }) if (AudioServer.GetBusIndex(b) < 0) { AudioServer.AddBus(); AudioServer.SetBusName(AudioServer.BusCount - 1, b); AudioServer.SetBusSend(AudioServer.BusCount - 1, "Master"); } var rv = new AudioEffectReverb { RoomSize = .75f, Damping = .4f, Wet = 0, Dry = 1 }; int sfx = AudioServer.GetBusIndex("Sfx"); if (AudioServer.GetBusEffectCount(sfx) == 0) { AudioServer.AddBusEffect(sfx, rv); AudioServer.AddBusEffect(sfx, new AudioEffectLowPassFilter { CutoffHz = 20500 }); }
+        foreach (var f in DirAccess.GetFilesAt("res://assets/audio")) { var g = f.TrimSuffix(".import").TrimSuffix(".remap"); if (!g.EndsWith(".wav") && !g.EndsWith(".ogg")) continue; var k = g.GetBaseName(); var id = k.TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9').TrimEnd('_'); if (!set.TryGetValue(id, out var l)) set[id] = l = new(); var st = GD.Load<AudioStream>("res://assets/audio/" + g); if (st != null && !l.Contains(st)) l.Add(st); }
+        for (int i = 0; i < 22; i++) { var p = new AudioStreamPlayer3D { Bus = "Sfx", UnitSize = 7, MaxDistance = 90, AttenuationModel = AudioStreamPlayer3D.AttenuationModelEnum.InverseDistance }; AddChild(p); pool.Add(p); } for (int i = 0; i < 5; i++) { var p = new AudioStreamPlayer { Bus = "Sfx" }; AddChild(p); flat.Add(p); } music = new AudioStreamPlayer { Bus = "Music" }; AddChild(music);
+        foreach (var k in new[] { "birds", "wind", "rain", "crickets", "stream", "cave", "fire", "deep" }) { var p = new AudioStreamPlayer { Bus = "Ambient", VolumeDb = -80 }; if (set.TryGetValue("loop_" + k, out var l)) p.Stream = l[0]; AddChild(p); loops[k] = p; }
+    }
+    public void Volumes() { void B(string n, float v) { int i = AudioServer.GetBusIndex(n); if (i >= 0) { AudioServer.SetBusVolumeDb(i, Mathf.LinearToDb(Math.Max(.0001f, v * v))); AudioServer.SetBusMute(i, v < .005f); } } B("Master", Mute ? 0 : Settings.D.Master); B("Music", Settings.D.Music); B("Ambient", Settings.D.Ambient); }
+    public int Missing; public void Play(string k, Vector3 pos, float vol = 1, float pitch = 1) { if (!set.TryGetValue(k, out var l)) { Missing++; return; } var p = pool[n3++ % pool.Count]; p.Stream = l[r.Next(l.Count)]; p.Position = pos; p.VolumeDb = Mathf.LinearToDb(vol); p.PitchScale = pitch * (.93f + r.NextSingle() * .14f); p.Play(); }
+    public void Ui(string k = "ui", float vol = .5f) { if (!set.TryGetValue(k, out var l)) { Missing++; return; } var p = flat[n2++ % flat.Count]; p.Stream = l[r.Next(l.Count)]; p.VolumeDb = Mathf.LinearToDb(vol); p.PitchScale = .97f + r.NextSingle() * .06f; p.Play(); }
+    static string Name(ushort b) { var d = Blocks.All[b >> 4]; return d.Sound.ToString().ToLowerInvariant(); }
+    public void PlayBlock(ushort b, Vector3 pos, float vol, bool brk = false) => Play((brk ? "break_" : "place_") + Name(b), pos + Vector3.One * .5f, vol);
+    public void Step(Vector3 pos, World w, float vol) { ushort a = w.Get(Mathf.FloorToInt(pos.X), Mathf.FloorToInt(pos.Y + .05f), Mathf.FloorToInt(pos.Z)), b = w.Get(Mathf.FloorToInt(pos.X), Mathf.FloorToInt(pos.Y - .08f), Mathf.FloorToInt(pos.Z)); ushort q = a != 0 && Blocks.Has(a, BF.Solid) ? a : b; if (q == 0) return; Play("step_" + Name(q), pos, vol * .8f); }
+    public void Radio(FurnItem f, bool on) { if (on) { if (radios.ContainsKey(f) || !set.TryGetValue("radio", out var l)) return; var p = new AudioStreamPlayer3D { Stream = l[r.Next(l.Count)], Bus = "Sfx", UnitSize = 5, MaxDistance = 40, Position = f.Pos + Vector3.Up * .3f }; AddChild(p); p.Finished += () => p.Play(); p.Play(); radios[f] = p; } else if (radios.Remove(f, out var q)) q.QueueFree(); }
+    /// <summary>Listens to what is around the player every half second and fades the loops to match.</summary>
+    public void Tick(double dt)
+    {
+        var P = G.P; if ((probe -= dt) < 0)
+        {
+            probe = .5; int lv = 0, wt = 0, fi = 0; var c = P.Eye; for (int i = 0; i < 220; i++) { var q = c + new Vector3(r.NextSingle() - .5f, (r.NextSingle() - .5f) * .7f, r.NextSingle() - .5f) * 18; ushort b = G.W.Get(Mathf.FloorToInt(q.X), Mathf.FloorToInt(q.Y), Mathf.FloorToInt(q.Z)); var s = Blocks.Sh(b); if (s == Shape.Leaves) lv++; else if (s == Shape.Water) wt++; else if (s is Shape.Lava or Shape.Torch) fi += 6; } foreach (var f in G.Furn.Live) if (f.State == 1 && f.Pos.DistanceTo(c) < 7 && (FurnDefs.ByKey[f.Type].Act & FA.Fire) != 0) fi += 40; leaves = Math.Min(1, lv / 25f); water = Math.Min(1, wt / 30f); fire = Math.Min(1, fi / 40f); open = Furniture.LightAt(G.W, c).X;
+            foreach (var f in radios.Keys.ToArray()) if (!G.Furn.Live.Contains(f)) Radio(f, false); int sfx = AudioServer.GetBusIndex("Sfx"); float cave = (1 - open) * (c.Y < 60 ? 1 : .25f); ((AudioEffectReverb)AudioServer.GetBusEffect(sfx, 0)).Wet = cave * .28f; ((AudioEffectLowPassFilter)AudioServer.GetBusEffect(sfx, 1)).CutoffHz = P.HeadWater ? 700 : 20500;
+        }
+        float day = Math.Clamp(G.Sky.SunDir.Y * 5 + .2f, 0, 1), rain = G.Sky.Rain, o = open * open, up = P.HeadWater ? 0 : 1; bool snow = G.Temp < -.4f; void V(string k, float v) { var p = loops[k]; if (p.Stream == null) return; float cur = Mathf.DbToLinear(p.VolumeDb), n = Mathf.MoveToward(cur, v, (float)dt * .5f); p.VolumeDb = Mathf.LinearToDb(Math.Max(.0001f, n)); if (n > .002f && !p.Playing) p.Play((float)r.NextDouble() * 8); else if (n <= .001f && v == 0 && p.Playing) p.Stop(); }
+        V("birds", up * o * day * (1 - rain) * (.12f + leaves * .5f)); V("crickets", up * o * (1 - day) * (1 - rain) * (snow ? 0 : .35f)); V("wind", up * o * Math.Clamp(.10f + (P.Position.Y - 70) / 130f + rain * .25f + (P.Fly ? P.Vel.Length() * .012f : 0), 0, .75f)); V("rain", up * (snow ? 0 : rain) * (.12f + .6f * o)); V("stream", up * water * .5f); V("cave", up * (1 - o) * (P.Position.Y < 58 ? .5f : 0)); V("fire", up * fire * .5f); V("deep", P.HeadWater ? .7f : 0);
+        if (!music.Playing && (nextMusic -= dt) < 0 && set.TryGetValue("music", out var ml) && ml.Count > 0) { int i; do i = r.Next(ml.Count); while (i == lastTrack && ml.Count > 1); lastTrack = i; music.Stream = ml[i]; music.VolumeDb = -4; music.Play(); nextMusic = 60 + r.NextDouble() * 120; }
+    }
+}

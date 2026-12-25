@@ -1,0 +1,9 @@
+.tools/
+.godot/
+build/
+bin/
+obj/
+assets/packs/
+assets/models/
+assets/icons/
+*.tmp

@@ -1,0 +1,37 @@
+using Godot;
+namespace Verdanthold;
+
+/// <summary>Sun, moon, sky, fog, weather light and exposure for the time of day.</summary>
+public sealed partial class SkyRig : Node3D
+{
+    public DirectionalLight3D Sun; public WorldEnvironment Env; public ShaderMaterial Mat; public float Hour = 9.2f, DayMinutes = 20; public bool Frozen; public float Rain, RainTarget, Flash; public bool Thunder; public float Wet; double time; public Color FogCol; public float ViewDist = 256; public bool Under, UnderLava; public float Gloom; float fogMul = 1; float skyTimer = 9; Vector3 lastSun;
+    public static readonly string[] Globals = { "amb_sky", "amb_ground", "amb_side", "sun_dir", "fog_col", "sun_col" };
+    public override void _Ready()
+    {
+        Sun = new DirectionalLight3D { ShadowEnabled = true, DirectionalShadowMode = DirectionalLight3D.ShadowMode.Parallel4Splits, DirectionalShadowMaxDistance = 170, DirectionalShadowBlendSplits = true, DirectionalShadowSplit1 = .06f, DirectionalShadowSplit2 = .18f, DirectionalShadowSplit3 = .45f, ShadowBias = .03f, ShadowNormalBias = 1.1f, LightAngularDistance = 0, DirectionalShadowFadeStart = .85f, SkyMode = DirectionalLight3D.SkyModeEnum.LightOnly }; AddChild(Sun);
+        Mat = new ShaderMaterial { Shader = Mats.Sh("sky") }; var env = new Godot.Environment { BackgroundMode = Godot.Environment.BGMode.Sky, Sky = new Sky { SkyMaterial = Mat, ProcessMode = Sky.ProcessModeEnum.Incremental, RadianceSize = Sky.RadianceSizeEnum.Size128 }, AmbientLightSource = Godot.Environment.AmbientSource.Sky, ReflectedLightSource = Godot.Environment.ReflectionSource.Sky, TonemapMode = Godot.Environment.ToneMapper.Agx, TonemapWhite = 8, TonemapExposure = 1.05f, FogEnabled = true, FogMode = Godot.Environment.FogModeEnum.Exponential, FogDensity = .0011f, FogAerialPerspective = .0f, FogSkyAffect = 0, FogSunScatter = .12f, GlowEnabled = true, GlowIntensity = .42f, GlowStrength = 1.0f, GlowBloom = .015f, GlowHdrThreshold = 1.25f, GlowBlendMode = Godot.Environment.GlowBlendModeEnum.Screen, SsaoEnabled = true, SsaoRadius = 1.1f, SsaoIntensity = 2.0f, SsaoPower = 1.4f, AdjustmentEnabled = true, AdjustmentSaturation = 1.16f, AdjustmentContrast = 1.06f };
+        Env = new WorldEnvironment { Environment = env }; AddChild(Env);
+    }
+    public void Quality(int shadows, bool ao, bool haze, bool reflect, bool low)
+    {
+        var e = Env.Environment; Sun.ShadowEnabled = shadows > 0; Sun.DirectionalShadowMode = shadows <= 1 ? DirectionalLight3D.ShadowMode.Parallel2Splits : DirectionalLight3D.ShadowMode.Parallel4Splits; Sun.DirectionalShadowMaxDistance = shadows switch { <= 1 => 70, 2 => 110, 3 => 170, _ => 240 }; if (shadows <= 1) Sun.DirectionalShadowSplit1 = .22f; else Sun.DirectionalShadowSplit1 = .06f; Sun.DirectionalShadowBlendSplits = shadows >= 3; e.SsaoEnabled = ao; e.VolumetricFogEnabled = haze; e.VolumetricFogLength = 110; e.VolumetricFogGIInject = 0; e.VolumetricFogAnisotropy = .55f; e.SsrEnabled = reflect; e.SsrMaxSteps = 48; e.GlowEnabled = true; Mat.SetShaderParameter("steps", low ? 8 : 14);
+    }
+    static Vector3 V(Color c) => new(c.R, c.G, c.B); static Color L(Color a, Color b, float t) => a.Lerp(b, Math.Clamp(t, 0, 1)); static float SS(float a, float b, float x) { x = Math.Clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }
+    public Vector3 SunDir { get { float a = (Hour - 6) / 24 * Mathf.Tau; return new Vector3(Mathf.Cos(a), Mathf.Sin(a) * .88f, Mathf.Sin(a) * .47f + .08f).Normalized(); } }
+    public bool Night => SunDir.Y < -.05f;
+    public void Tick(double dt, Vector3 cam, float skyAtCam, float temp)
+    {
+        time += dt; if (!Frozen) Hour = (float)((Hour + dt * 24 / (DayMinutes * 60)) % 24); Rain = Mathf.MoveToward(Rain, RainTarget, (float)dt * .12f); Wet = Mathf.MoveToward(Wet, temp < -.4f ? 0 : Rain, (float)dt * (Rain > Wet ? .10f : .025f)); Flash = Mathf.MoveToward(Flash, 0, (float)dt * 3.5f);
+        var s = SunDir; float day = SS(-.10f, .22f, s.Y), set = MathF.Exp(-MathF.Pow((s.Y - .03f) / .15f, 2)), storm = Rain; bool moon = s.Y < -.045f; var dir = moon ? -s : s; float lit = moon ? SS(.04f, .16f, -s.Y) * .26f : SS(-.03f, .14f, s.Y) * 3.1f; lit *= 1 - storm * .86f;
+        var sunCol = moon ? new Color(.55f, .68f, 1f) : L(new Color(1f, .42f, .15f), new Color(1f, .925f, .81f), SS(.0f, .42f, s.Y)); Sun.LightColor = sunCol; Sun.LightEnergy = lit; Sun.Visible = lit > .004f; if (dir.DistanceTo(lastSun) > .0016f || dt == 0) { lastSun = dir; Sun.LookAtFromPosition(Vector3.Zero, -dir, MathF.Abs(dir.Y) > .98f ? Vector3.Right : Vector3.Up); }
+        float dA = SS(-.20f, .18f, s.Y); dA *= dA; var ambSky = L(new Color(.042f, .058f, .105f), new Color(.47f, .58f, .80f) * .95f, dA); ambSky = L(ambSky, new Color(.52f, .40f, .42f), set * .5f * (moon ? .3f : 1)); var side = L(new Color(.030f, .040f, .068f), new Color(.56f, .60f, .66f) * .70f, dA); side = L(side, new Color(.66f, .40f, .27f) * .72f, set * .6f * (moon ? .2f : 1)); var ground = L(new Color(.014f, .017f, .024f), new Color(.33f, .29f, .21f) * .72f, dA);
+        var grey = L(new Color(.012f, .014f, .02f), new Color(.40f, .44f, .50f), day); ambSky = L(ambSky, grey, storm * .85f); side = L(side, grey * .8f, storm * .85f); ground = L(ground, grey * .4f, storm * .85f); float fl = Flash * .9f; ambSky += new Color(.6f, .7f, 1) * fl; side += new Color(.6f, .7f, 1) * fl * .7f;
+        var fog = L(new Color(.0085f, .013f, .026f), new Color(.50f, .655f, .83f), day); fog = L(fog, new Color(.93f, .47f, .24f), set * .42f * (moon ? .15f : 1)); fog = L(fog, grey * 1.05f, storm * .9f); FogCol = fog;
+        void G(string k, Vector3 v) => RenderingServer.GlobalShaderParameterSet(k, v); G("amb_sky", V(ambSky)); G("amb_side", V(side)); G("amb_ground", V(ground)); G("sun_dir", s); G("sun_col", V(sunCol) * Math.Max(.02f, SS(-.06f, .14f, s.Y) * 2.6f)); G("fog_col", V(fog));
+        RenderingServer.GlobalShaderParameterSet("world_time", (float)(time % 7200)); RenderingServer.GlobalShaderParameterSet("wet", Wet); RenderingServer.GlobalShaderParameterSet("wind", .55f + .3f * MathF.Sin((float)time * .11f) + storm * .8f); RenderingServer.GlobalShaderParameterSet("cam_pos", new Vector4(cam.X, cam.Y, cam.Z, 0)); RenderingServer.GlobalShaderParameterSet("cave_min", .016f); RenderingServer.GlobalShaderParameterSet("sun_vis", lit / 3.1f); RenderingServer.GlobalShaderParameterSet("under_water", Under ? 1f : 0f);
+        Mat.SetShaderParameter("storm", storm); Mat.SetShaderParameter("flash", Flash);
+        var e = Env.Environment; float dens = Mathf.Lerp(.00042f, .0011f, set) + storm * .0040f; dens *= fogMul; Gloom = Mathf.MoveToward(Gloom, skyAtCam < .15f ? 1 : 0, (float)dt * .7f);
+        if (Under) { e.FogLightColor = L(new Color(.004f, .02f, .03f), new Color(.02f, .17f, .20f), day * Math.Max(.15f, skyAtCam)); e.FogDensity = .052f; e.FogSkyAffect = 1; e.FogSunScatter = 0; } else if (UnderLava) { e.FogLightColor = new Color(1.4f, .3f, .04f); e.FogDensity = 1.2f; e.FogSkyAffect = 1; } else { e.FogLightColor = L(fog, new Color(.010f, .012f, .016f), Gloom); e.FogDensity = Mathf.Lerp(dens, .010f, Gloom); e.FogSkyAffect = 0; e.FogSunScatter = .10f * (1 - storm) * (1 - Gloom); } e.FogLightEnergy = 1;
+        e.TonemapExposure = Mathf.Lerp(1.02f, 1.75f, SS(.05f, -.2f, s.Y)) * Mathf.Lerp(1, 1.35f, Gloom * day); if (e.VolumetricFogEnabled) { e.VolumetricFogAlbedo = L(fog, Colors.White, .35f); e.VolumetricFogDensity = Under ? .02f : (.0020f + .006f * set + .010f * storm) * (1 - Gloom * .6f); }
+    }
+}

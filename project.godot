@@ -1,0 +1,53 @@
+config_version=5
+
+[application]
+config/name="Verdanthold"
+config/description="A creative block-building world with real materials and furniture."
+config/version="1.0.0"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.8", "C#", "Forward Plus")
+config/icon="res://icon.svg"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="Verdanthold"
+boot_splash/bg_color=Color(0.055, 0.075, 0.06, 1)
+boot_splash/show_image=false
+run/flush_stdout_on_print=true
+
+[display]
+window/size/viewport_width=1600
+window/size/viewport_height=900
+window/stretch/mode="disabled"
+window/vsync/vsync_mode=1
+
+[dotnet]
+project/assembly_name="Verdanthold"
+
+[physics]
+common/physics_ticks_per_second=60
+
+[rendering]
+renderer/rendering_method="forward_plus"
+textures/default_filters/anisotropic_filtering_level=3
+lights_and_shadows/directional_shadow/size=4096
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=2
+lights_and_shadows/directional_shadow/16_bits=true
+anti_aliasing/quality/screen_space_aa=0
+occlusion_culling/use_occlusion_culling=false
+limits/global_shader_variables/buffer_size=65536
+environment/defaults/default_clear_color=Color(0.055, 0.075, 0.06, 1)
+
+[shader_globals]
+amb_sky={"type": "vec3","value": Vector3(0.4, 0.57, 0.92)}
+amb_side={"type": "vec3","value": Vector3(0.4, 0.45, 0.5)}
+amb_ground={"type": "vec3","value": Vector3(0.2, 0.18, 0.13)}
+sun_dir={"type": "vec3","value": Vector3(0.4, 0.8, 0.4)}
+sun_col={"type": "vec3","value": Vector3(2, 1.9, 1.7)}
+fog_col={"type": "vec3","value": Vector3(0.5, 0.65, 0.83)}
+cam_pos={"type": "vec4","value": Vector4(0, 0, 0, 0)}
+world_time={"type": "float","value": 0.0}
+wet={"type": "float","value": 0.0}
+wind={"type": "float","value": 0.6}
+cave_min={"type": "float","value": 0.016}
+sun_vis={"type": "float","value": 1.0}
+under_water={"type": "float","value": 0.0}
+noise_tex={"type": "sampler2D","value": ""}
