@@ -14,13 +14,13 @@ public sealed partial class UpdatePanel : VBoxContainer
         go = Ui.Btn(Updater.Installed ? "Download and install" : "Open the download page", () => { if (Updater.Installed) Run(); else OS.ShellOpen(Updater.Page); }); AddChild(go); back = Ui.Btn("Not now", () => { if (stop != null) stop.Cancel(); else Back(); }); AddChild(back);
     }
     static string Mb(long n) => $"{Math.Max(1, n / 1048576)} MB";
-    public override void _Process(double dt) { if (stop == null) return; bar.Value = U.Progress; say.Text = $"{Mb((long)(U.Progress * U.Pick.Size))} of {Mb(U.Pick.Size)}"; }
+    public override void _Process(double dt) { if (stop == null) return; bar.Value = U.Progress; say.Text = U.Held ? "Your antivirus is checking the update. This can take a few minutes. The game closes by itself when it is ready." : U.Ready != null ? "Starting the installer. This can take a minute." : $"{Mb((long)(U.Progress * U.Pick.Size))} of {Mb(U.Pick.Size)}"; }
     public override void _ExitTree() => stop?.Cancel();
     async void Run()
     {
         go.Disabled = true; bar.Visible = true; back.Text = "Cancel"; string fault = null; stop = new();
-        try { await U.Download(stop.Token); if (!stop.IsCancellationRequested) { U.Install(); GetTree().Quit(); return; } fault = "Cancelled."; }
-        catch (OperationCanceledException) { fault = "The download stopped. You can try again."; }
+        try { await U.Download(stop.Token); stop.Token.ThrowIfCancellationRequested(); await U.Start(stop.Token); Main.I.GetTree().Quit(); return; }
+        catch (OperationCanceledException) { fault = "The update was stopped. You can try again."; }
         catch (Exception e) { GD.PrintErr("update: ", e.Message); fault = "The update was not installed: " + e.Message + "."; }
         stop = null; if (!IsInstanceValid(this) || !IsInsideTree()) return; go.Disabled = false; bar.Visible = false; back.Text = "Not now"; say.Text = fault;
     }
