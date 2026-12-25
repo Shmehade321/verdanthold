@@ -10,6 +10,9 @@ $env:PATH = "$env:DOTNET_ROOT;$env:PATH"
 $env:NUGET_PACKAGES = Join-Path $tools 'nuget'
 $env:DOTNET_CLI_HOME = Join-Path $tools 'dotnet_home'
 $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
+# the art step below runs the project, so its code has to be compiled first
+& (Join-Path $env:DOTNET_ROOT 'dotnet.exe') build (Join-Path $root 'Verdanthold.csproj') -v q
+if ($LASTEXITCODE) { throw 'The code did not compile.' }
 $out = Join-Path $root 'build\game'
 New-Item -ItemType Directory -Force $out | Out-Null
 # The art is a file of its own: it is most of the game and seldom changes, so updates can leave it out.
