@@ -4,7 +4,7 @@ namespace Verdanthold;
 /// <summary>First and third person movement with block collision: walk, sprint, sneak, jump, swim, climb, fly, sit. Nothing hurts the player.</summary>
 public sealed partial class Player : Node3D
 {
-    public World W; public Game G; public Camera3D Cam; public Vector3 Vel; public float Yaw, Pitch; public bool Fly, Ground, InWater, HeadWater, HeadLava, Sneak, Sprint, Climb; public const float HW = .3f; public float Height => Sneak && !Fly ? 1.55f : 1.8f; float eye = 1.62f, stepOff, bob, bobAmt, fov = 75, land; double lastSpace, lastW, now; public int View; public float BaseFov = 75, Sens = 1; public bool Bob = true; public Vector3? Seat; float seatYaw; public Vehicle Riding; public float Swing, FallFrom; double stepSnd; public Vector3 Eye => Position + new Vector3(0, eye - stepOff, 0); public Avatar Body; public bool Locked; public Vector3 Look => new Basis(Vector3.Up, Yaw) * new Basis(Vector3.Right, Pitch) * Vector3.Forward;
+    public World W; public Game G; public Camera3D Cam; public Vector3 Vel; public float Yaw, Pitch; public bool Glide; Node3D wing; float wingOpen; public bool Fly, Ground, InWater, HeadWater, HeadLava, Sneak, Sprint, Climb; public const float HW = .3f; public float Height => Sneak && !Fly ? 1.55f : 1.8f; float eye = 1.62f, stepOff, bob, bobAmt, fov = 75, land; double lastSpace, lastW, now; public int View; public float BaseFov = 75, Sens = 1; public bool Bob = true; public Vector3? Seat; float seatYaw; public Vehicle Riding; public float Swing, FallFrom; double stepSnd; public Vector3 Eye => Position + new Vector3(0, eye - stepOff, 0); public Avatar Body; public bool Locked; public Vector3 Look => new Basis(Vector3.Up, Yaw) * new Basis(Vector3.Right, Pitch) * Vector3.Forward;
     public override void _Ready() { Cam = new Camera3D { Near = .05f, Far = 4000, TopLevel = true, Fov = 75 }; AddChild(Cam); Cam.Current = true; Body = new Avatar { P = this, Visible = false }; AddChild(Body); }
     static readonly Box[] bx = new Box[40]; static readonly ushort[] nb = new ushort[6];
     /// <summary>Collects solid boxes that touch the given volume.</summary>
@@ -35,7 +35,8 @@ public sealed partial class Player : Node3D
     }
     public bool Overlaps(Aabb c) { float h = Height; return Hit(c, Position - new Vector3(HW - .001f, -.001f, HW - .001f), Position + new Vector3(HW - .001f, h - .001f, HW - .001f)); }
     public void Turn(Vector2 rel) { Yaw = Mathf.Wrap(Yaw - rel.X * .0022f * Sens, -Mathf.Pi, Mathf.Pi); Pitch = Math.Clamp(Pitch - rel.Y * .0022f * Sens, -1.555f, 1.555f); }
-    public void TapJump() { if (now - lastSpace < .32 && Seat == null && Riding == null) { Fly = !Fly; if (Fly) Vel.Y = 0; lastSpace = 0; G?.Hud.Toast(Fly ? "Flying" : "Walking"); } else lastSpace = now; }
+    bool HasGlider => G != null && G.Hot.Contains("t:glider");
+    public void TapJump() { if (Glide) { Glide = false; lastSpace = now; return; } if (!Fly && !Ground && !InWater && !Climb && Vel.Y < 1.5f && Seat == null && Riding == null && HasGlider) { Glide = true; lastSpace = 0; Vel = new(Vel.X, Math.Max(Vel.Y, -14), Vel.Z); Vel += Look with { Y = 0 } * 4; G.Audio.Play("cloth", Position, .8f); return; } if (now - lastSpace < .32 && Seat == null && Riding == null) { Fly = !Fly; if (Fly) Vel.Y = 0; lastSpace = 0; G?.Hud.Toast(Fly ? "Flying" : "Walking"); } else lastSpace = now; }
     public void TapForward() { if (now - lastW < .28) Sprint = true; lastW = now; }
     public void Tick(float dt, bool control)
     {
@@ -47,6 +48,10 @@ public sealed partial class Player : Node3D
         ushort feet = W.Get(Fl(Position + new Vector3(0, .25f, 0))), mid = W.Get(Fl(Position + new Vector3(0, .9f, 0))), head = W.Get(Fl(Eye)); bool was = InWater; InWater = feet >> 4 == Blocks.Water || mid >> 4 == Blocks.Water; HeadWater = head >> 4 == Blocks.Water; HeadLava = head >> 4 == Blocks.Lava; bool lava = mid >> 4 == Blocks.Lava; Climb = Blocks.Has(feet, BF.Climb) || Blocks.Has(mid, BF.Climb); if (InWater && !was && Vel.Y < -4) { G?.Audio.Play("splash", Position, .9f); G?.Fx.Splash(Position, 26); }
         var dir = new Basis(Vector3.Up, Yaw) * new Vector3(mv.X, 0, -mv.Y); float sp, acc;
         if (Fly) { sp = Sprint ? 24 : 11; acc = 9; float up = (jump ? 1 : 0) - (sneak ? 1 : 0); Vel = Vel.Lerp(dir * sp + new Vector3(0, up * (Sprint ? 15 : 8.5f), 0), 1 - MathF.Exp(-acc * dt)); }
+        else if (Glide && !InWater && !lava)
+        {   // height turns into speed and speed into lift; too slow and it sinks
+            float s = Math.Max(Vel.Length(), .5f); var nd = (Vel / s).Lerp(Look, 1 - MathF.Exp(-3.2f * dt)); nd = nd.LengthSquared() < .01f ? Look : nd.Normalized(); s += (-nd.Y * 19 - .0052f * s * s - .35f) * dt; s = Math.Clamp(s, 2, 46); Vel = nd * s; Vel.Y -= Math.Clamp((11 - s) / 7, 0, 1) * 20 * dt; if (sneak) Vel *= MathF.Exp(-1.2f * dt);
+        }
         else if (InWater || lava) { sp = Sprint ? 5.2f : 3.1f; var want = dir * sp; if (Sprint && mv.Y > 0) want.Y = Look.Y * sp; Vel = Vel.Lerp(new Vector3(want.X, jump ? 3.6f : sneak ? -3.2f : Sprint ? want.Y : -.7f, want.Z), 1 - MathF.Exp(-(lava ? 2.5f : 5) * dt)); }
         else
         {
@@ -56,6 +61,7 @@ public sealed partial class Player : Node3D
         var d = Vel * dt; if (sneak && Ground && !Fly && !InWater) for (int ax = 0; ax < 3; ax += 2) { float v = d[ax]; int n = 0; while (v != 0 && !Support(ax == 0 ? new(v, 0, 0) : new(d.X, 0, v))) { v = MathF.Abs(v) < .02f ? 0 : v - MathF.Sign(v) * .02f; if (++n > 60) { v = 0; break; } } d[ax] = v; }
         float y0 = Position.Y, fall = Vel.Y; bool wasG = Ground; var (np, bx, by, bz) = Sweep(W, cols, Position, HW, Height, d, Ground || Fly == false && InWater ? .6f : 0); if (bx) Vel.X = 0; if (bz) Vel.Z = 0; Ground = by && d.Y < 0; if (by) Vel.Y = 0; if (Ground && !wasG && fall < -7) { land = Math.Min(.16f, -fall * .008f); G?.Audio.Step(Position, W, 1); G?.Fx.Land(np, W); }
         if (Ground && Fly && !jump) Fly = false; float rise = np.Y - y0 - Math.Max(0, d.Y); if (wasG && rise > .02f && rise < .7f) stepOff += rise; else if (wasG && Ground && y0 - np.Y > .02f) stepOff -= y0 - np.Y; stepOff = Math.Clamp(stepOff, -.6f, .6f); if ((bx || bz) && InWater && jump) Vel.Y = 5.5f; Position = np; if (Position.Y < -30) { Position = new(Position.X, 120, Position.Z); Vel = Vector3.Zero; Fly = true; }
+        if (Glide && (Ground || InWater || Fly || Climb || !HasGlider)) { Glide = false; G?.Audio.Play("cloth", Position, .5f); }
         float hs = new Vector2(Vel.X, Vel.Z).Length(); if (Ground && hs > .6f) { bob += hs * dt * 1.55f; stepSnd += hs * dt; if (stepSnd > (Sprint ? 2.5 : 2.0)) { stepSnd = 0; if (!sneak) G?.Audio.Step(Position, W, Sprint ? .75f : .5f); } } else if (InWater && hs > 1) { stepSnd += hs * dt; if (stepSnd > 3.4) { stepSnd = 0; G?.Audio.Play("swim", Position, .35f); } }
         bobAmt = Mathf.Lerp(bobAmt, Ground ? Math.Min(hs / 5, 1) : 0, dt * 9); eye = Mathf.Lerp(eye, Sneak && !Fly ? 1.32f : 1.62f, 1 - MathF.Exp(-14 * dt)); UpdateCam(dt, hs);
     }
@@ -63,8 +69,15 @@ public sealed partial class Player : Node3D
     bool Support(Vector3 o) { var p = Position + o; var a = new Aabb(p - new Vector3(HW - .04f, .62f, HW - .04f), new Vector3(HW * 2 - .08f, .6f, HW * 2 - .08f)); Gather(W, a, cols); foreach (var c in cols) if (Hit(c, a.Position, a.End)) return true; return false; }
     /// <summary>Lifts the player out of anything solid they ended up inside.</summary>
     public void FreeStuck() { for (int i = 0; i < 40; i++) { var a = new Aabb(Position - new Vector3(HW - .01f, -.01f, HW - .01f), new(HW * 2 - .02f, Height - .02f, HW * 2 - .02f)); Gather(W, a, cols); bool hit = false; foreach (var c in cols) if (Hit(c, a.Position, a.End)) { hit = true; break; } if (!hit) return; Position += new Vector3(0, .25f, 0); } }
+    /// <summary>The glider hangs over the player and leans with the turn.</summary>
+    void Wings(float dt)
+    {
+        wingOpen = Mathf.MoveToward(wingOpen, Glide && Riding == null && Seat == null ? 1 : 0, dt * 5); if (wingOpen <= 0) { if (wing != null) wing.Visible = false; return; } if (wing == null) { wing = new Node3D { TopLevel = true }; AddChild(wing); wing.AddChild(new MeshInstance3D { Mesh = Crafts.Glider() }); }
+        wing.Visible = true; var c = (MeshInstance3D)wing.GetChild(0); c.SetInstanceShaderParameter("lit", Furniture.LightAt(W, Position + Vector3.Up * 2)); float o = .25f + .75f * wingOpen; wing.GlobalTransform = new Transform3D(new Basis(Vector3.Up, Yaw) * new Basis(Vector3.Right, Pitch * .55f) * Basis.FromScale(new(o, 1, .6f + .4f * o)), Position + new Vector3(0, 1.35f, 0));
+    }
     void UpdateCam(float dt, float hs)
     {
+        Wings(dt);
         stepOff = Mathf.Lerp(stepOff, 0, 1 - MathF.Exp(-13 * dt)); land = Mathf.Lerp(land, 0, 1 - MathF.Exp(-9 * dt)); Swing = Math.Max(0, Swing - dt * 4.2f); float want = BaseFov * (Sprint ? (Fly ? 1.12f : 1.07f) : 1) * (HeadWater ? .93f : 1) * (Keys.Down("zoom") && !(G?.Hud.Busy ?? false) ? .28f : 1); fov = Mathf.Lerp(fov, want, 1 - MathF.Exp(-11 * dt)); Cam.Fov = fov; float b = Bob && View == 0 ? bobAmt : 0; var rot = new Basis(Vector3.Up, Yaw + (View == 2 ? Mathf.Pi : 0)) * new Basis(Vector3.Right, View == 2 ? -Pitch : Pitch); var e = Eye + rot.X * MathF.Sin(bob * 1.0f) * .035f * b + new Vector3(0, -MathF.Abs(MathF.Cos(bob * 1.0f)) * .05f * b - land, 0);
         if (View != 0) { float dist = Riding != null ? 6 : 4.2f; var back = rot.Z; for (float s = .3f; s < dist; s += .15f) if (Blocks.Opaque(W.Get(Fl(e + back * (s + .25f))))) { dist = s; break; } e += back * dist; }
         Cam.Transform = new(rot * new Basis(Vector3.Back, MathF.Sin(bob) * .0035f * b), e); Body.Visible = View != 0; Body.Tick(dt, hs);

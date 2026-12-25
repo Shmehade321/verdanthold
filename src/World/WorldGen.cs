@@ -45,7 +45,8 @@ public sealed partial class WorldGen
         if (nc.Fbm(0, 0, 5) * 1.5f + .16f < .2f) landBias = .45f; var a = At(0, 0); Spawn = new(0, (int)a.H + 1, 0);
     }
     /// <summary>Where the grass colour sits between cold and lush (0..63).</summary>
-    public static byte TintOf(in Site s) => (byte)Math.Clamp(32 + s.Temp * 26 - s.Hum * 14, 0, 63);
+    /// <summary>Leaf and grass colour by climate. Below 12 it snows, and the leaf shader lays snow on the branches.</summary>
+    public static byte TintOf(in Site s) { float t = 32 + s.Temp * 26 - s.Hum * 14; return (byte)(s.Temp < -.42f ? Math.Clamp(t - 6, 0, 11) : Math.Clamp(t, 13, 63)); }
 
     [ThreadStatic] static ushort[] buf; [ThreadStatic] static Site[] sites; [ThreadStatic] static float[] lat;
     public void Generate(Column col)
@@ -65,7 +66,7 @@ public sealed partial class WorldGen
                 ref var s = ref sites[(z + 1) * 34 + x + 1]; int wx = ox + x, wz = oz + z; col.Tint[z * S + x] = TintOf(s); col.Biome[z * S + x] = (byte)s.B; int c = z << 5 | x;
                 if (Flat) { for (int y = 0; y < 68; y++) buf[y << 10 | c] = y == 0 ? bed : y < 64 ? stone : y < 67 ? dirt : B("grass"); continue; }
                 float slope = Math.Max(Math.Abs(sites[(z + 1) * 34 + x + 2].H - sites[(z + 1) * 34 + x].H), Math.Abs(sites[(z + 2) * 34 + x + 1].H - sites[z * 34 + x + 1].H)) * .5f;
-                float rough = s.Mount * 15 * SS(76, 100, s.H); int hi = Math.Min(topY, (int)(s.H + rough + 2)); int depth = -1; bool wet = false; int cx = x >> 2, cz = z >> 2; float fx = (x & 3) * .25f, fz = (z & 3) * .25f;
+                float rough = s.Mount * 8 * SS(76, 100, s.H); int hi = Math.Min(topY, (int)(s.H + rough + 2)); int depth = -1; bool wet = false; int cx = x >> 2, cz = z >> 2; float fx = (x & 3) * .25f, fz = (z & 3) * .25f;
                 if (hi < SEA) { for (int y = hi; y < SEA; y++) buf[y << 10 | c] = water; wet = true; }
                 float entr = SS(.30f, .42f, nv.At(wx / 120f, wz / 120f + 50));
                 for (int y = hi; y >= 0; y--)
@@ -90,7 +91,7 @@ public sealed partial class WorldGen
     static ushort B(string k) => Blocks.B(k);
     static readonly string[] Bands = { "red_sandstone", "concrete_orange", "red_sandstone", "sandstone", "plaster_brown", "red_sandstone", "white_sandstone", "red_sandstone", "concrete_red", "sandstone" };
     static readonly ushort[] Slope = new ushort[4096]; static ushort bGrass, bForest, bPodzol, bAutumn, bSnowG, bSand, bRedSand, bGravel, bSnow, bStone, bDirt, bMud, bMoss, bDry, bSandst, bClay, bPSnow, bLichen; static ushort[] bBands;
-    static WorldGen() { bGrass = B("grass"); foreach (var k in new[] { "grass", "forest_grass", "podzol", "autumn_floor", "snowy_grass", "sand", "red_sand", "moss" }) Slope[B(k) >> 4] = B(k + "_slope"); bForest = B("forest_grass"); bPodzol = B("podzol"); bAutumn = B("autumn_floor"); bSnowG = B("snowy_grass"); bSand = B("sand"); bRedSand = B("red_sand"); bGravel = B("gravel"); bSnow = B("snow"); bStone = B("stone"); bDirt = B("dirt"); bMud = B("mud"); bMoss = B("moss"); bDry = B("dry_ground"); bSandst = B("sandstone"); bClay = B("clay"); bPSnow = B("packed_snow"); bLichen = B("lichen_rock"); bBands = Bands.Select(B).ToArray(); }
+    static WorldGen() { bGrass = B("grass"); foreach (var k in new[] { "grass", "forest_grass", "podzol", "autumn_floor", "snowy_grass", "sand", "red_sand", "moss", "snow", "gravel" }) Slope[B(k) >> 4] = B(k + "_slope"); Slope[B("stone") >> 4] = B("stone_slab"); bForest = B("forest_grass"); bPodzol = B("podzol"); bAutumn = B("autumn_floor"); bSnowG = B("snowy_grass"); bSand = B("sand"); bRedSand = B("red_sand"); bGravel = B("gravel"); bSnow = B("snow"); bStone = B("stone"); bDirt = B("dirt"); bMud = B("mud"); bMoss = B("moss"); bDry = B("dry_ground"); bSandst = B("sandstone"); bClay = B("clay"); bPSnow = B("packed_snow"); bLichen = B("lichen_rock"); bBands = Bands.Select(B).ToArray(); }
     ushort Surface(in Site s, float slope, int y, int depth, int x, int z)
     {
         float j = nd.At(x / 13f, z / 13f), k = nd.At(x / 41f + 5, z / 41f); if (y < SEA - 1 && s.H < SEA) { if (depth > 2) return bStone; return s.H < 48 ? (k > .1f ? bGravel : bSand) : k > .45f ? bClay : s.B == Biome.Swamp ? bMud : bSand; }

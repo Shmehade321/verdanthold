@@ -33,8 +33,20 @@ public sealed partial class Probe : Node
             case "title": M.Title(); await Secs(a == "" ? 9 : float.Parse(a)); await Shot("title"); break;
             case "new": { var q = a.Split(','); var nm = "probe" + Environment.ProcessId; G = M.Create(nm, q[0] == "" ? "7" : q[0], q.Contains("flat"), !q.Contains("novil"), true); long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); bool r = await Until(() => G.Ready2, 40); Check("world loads", r, $"{System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalSeconds:0.0} s"); G.Sky.Frozen = true; G.Ents.SetMeta("p", 1); break; }
             case "wait": await Secs(Nums(a)[0]); break; case "settle": await Settle(); break; case "shot": await Shot(a); break; case "cmd": GD.Print("> ", a, " = ", G.Run(a.Replace('_', ' '))); break;
+            case "glide": G.Hot[8] = "t:glider"; G.P.Fly = false; G.P.Glide = true; G.P.Vel = G.P.Look * 16; break;
+            case "rocket": G.Fx.Rocket(G.P.Eye + new Vector3(G.P.Look.X, 0, G.P.Look.Z).Normalized() * 28 + new Vector3(float.Parse(a), -4, 0), Vector3.Up * 21, 1.1f, null); break;
             case "houses": GD.Print(G.W.Gen.HouseList((int)G.P.Position.X, (int)G.P.Position.Z)); break;
             case "at": { var p = Nums(a); float y = p[1]; G.P.Fly = true; G.P.Riding = null; G.P.Seat = null; if (y < 0) y = G.W.Gen.At((int)p[0], (int)p[2]).H - y; G.P.Position = new(p[0], y, p[2]); G.P.Vel = Vector3.Zero; G.P.Yaw = Mathf.DegToRad(p[3]); G.P.Pitch = Mathf.DegToRad(p[4]); if (p.Length > 5) G.Sky.Hour = p[5]; if (p.Length > 6) { G.Sky.Rain = G.Sky.RainTarget = G.Sky.Wet = p[6]; } await Settle(); break; }
+            case "find":
+                {   // find:Biome,up,yaw,pitch,hour: the middle of the nearest good patch of a biome
+                    var q = a.Split(','); var bi = Enum.Parse<Biome>(q[0]); for (int r = 90; r < 7000; r += 40) for (int k = 0; k < 24; k++) { float an = k * MathF.Tau / 24; int x = (int)(MathF.Cos(an) * r), z = (int)(MathF.Sin(an) * r); bool ok = true; for (int j = 0; j < 5 && ok; j++) ok = G.W.Gen.At(x + (j == 1 ? 40 : j == 2 ? -40 : 0), z + (j == 3 ? 40 : j == 4 ? -40 : 0)).B == bi; if (!ok) continue; GD.Print($"FOUND {bi} {x},{z}"); await Do("at", $"{x},-{q[1]},{z},{q[2]},{q[3]},{q[4]}"); return; }
+                    break;
+                }
+            case "cave":
+                {   // cave:yaw,pitch: the nearest open cave below, without lava close by
+                    var c0 = Game.Fl(G.P.Position); for (int r = 0; r < 90; r += 3) for (int k = 0; k < 24; k++) { int x = c0.X + (int)(MathF.Cos(k * .2618f) * r), z = c0.Z + (int)(MathF.Sin(k * .2618f) * r); for (int y = 20; y < 55; y++) { bool ok = true; for (int j = 0; j < 27 && ok; j++) ok = G.W.Get(new Vector3I(x + (j % 3 - 1) * 2, y + j / 9 * 2, z + (j / 3 % 3 - 1) * 2)) == 0; if (!ok) continue; GD.Print($"CAVE {x},{y},{z}"); await Do("at", $"{x + .5f},{y + 1},{z + .5f},{a},12"); return; } }
+                    break;
+                }
             case "sea":
                 {   // sea:warm|cold|any,depth below the surface,pitch,hour: the nearest open water with enough depth
                     var q = a.Split(','); for (int r = 60; r < 6000; r += 24) for (int k = 0; k < 24; k++) { float an = k * MathF.Tau / 24; int x = (int)(MathF.Cos(an) * r), z = (int)(MathF.Sin(an) * r); var s = G.W.Gen.At(x, z); if (s.H > 54 || s.H < 44 || q[0] == "warm" && s.Temp < .1f || q[0] == "cold" && s.Temp > -.15f) continue; GD.Print($"SEA {x},{z} floor {s.H:0} temp {s.Temp:0.00}"); await Do("at", $"{x},{64 - float.Parse(q[1])},{z},{Mathf.RadToDeg(MathF.Atan2(-x, -z)):0},{q[2]},{q[3]}"); return; }

@@ -32,7 +32,7 @@ public sealed partial class World
     void Grow(Vector3I p, ushort b)
     {
         int id = b >> 4; if (id == Blocks.Grass) { if (Blocks.Opaque(Get(p + Vector3I.Up))) { Set(p, Blocks.Default(Blocks.Dirt), false); return; } var q = p + new Vector3I(rnd.Next(-1, 2), rnd.Next(-2, 2), rnd.Next(-1, 2)); if (Get(q) == Blocks.Default(Blocks.Dirt) && !Blocks.Has(Get(q + Vector3I.Up), BF.Opaque) && Get(q + Vector3I.Up) >> 4 != Blocks.Water && Light(q.X, q.Y + 1, q.Z) >> 12 > 8) Set(q, Blocks.Default(Blocks.Grass), false); }
-        else if (id == Blocks.Wheat) { if ((b & 7) < 7 && rnd.Next(3) == 0) Set(p, (ushort)(b + 1), false); } else if (Blocks.All[id].Key == "fir_sapling" && rnd.Next(5) == 0) GrowTree("spruce", p);
+        else if (id == Blocks.Wheat) { if ((b & 7) < 7 && rnd.Next(3) == 0) Set(p, (ushort)(b + 1), false); } else if (Blocks.TreeOf(b) is { } tr && rnd.Next(5) == 0) GrowTree(tr, p);
     }
     public void GrowTree(string kind, Vector3I p) { Set(p, 0, false); Trees.Grow(kind, rnd.Next(), p.X, p.Y, p.Z, (x, y, z, b, f) => { ushort was = Get(x, y, z); if (was == 0 || Blocks.Has(was, BF.Replace) || f && Blocks.Sh(was) == Shape.Leaves) Set(x, y, z, b, false); }); }
     void Run(Vector3I p)

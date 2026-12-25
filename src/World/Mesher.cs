@@ -148,12 +148,29 @@ public sealed class Mesher
                         default:
                             {
                                 for (int f = 0; f < 6; f++) nb[f] = b[i + Dir[f]]; int n = Blocks.Boxes(q, nb, boxes, true); CellLight(i); bool glass = (d.Flags & BF.Glass) != 0;
-                                if (d.Shape == Shape.Column) { Round(x, y, z, i, d, q); break; }
+                                if (d.Shape == Shape.Column && (q & 15) == 3) { Branch(x, y, z, i, d); break; } if (d.Shape == Shape.Column) { Round(x, y, z, i, d, q); break; }
                                 for (int k = 0; k < n; k++) { bool gz = glass && boxes[k].Mat < 0; BoxFaces(gz ? gl : op, boxes[k], x, y, z, i, d, -1, gz); }
                                 break;
                             }
                     }
                 }
+    }
+    /// <summary>A limb: tapering tubes from the middle of the block towards every piece of the same tree it touches, corners included.</summary>
+    void Branch(int x, int y, int z, int i, BlockDef d)
+    {
+        bool W(int j) => b[j] >> 4 == d.Id; Span<Vector3I> to = stackalloc Vector3I[26]; int n = 0; for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++)
+                { int k = (dx != 0 ? 1 : 0) + (dy != 0 ? 1 : 0) + (dz != 0 ? 1 : 0); if (k == 0 || !W(i + dx + dy * PP + dz * P)) continue; if (k > 1 && (dx != 0 && (dy | dz) != 0 && W(i + dy * PP + dz * P) || dy != 0 && (dx | dz) != 0 && W(i + dx + dz * P) || dz != 0 && (dx | dy) != 0 && W(i + dx + dy * PP) || k == 3 && (W(i + dx) || W(i + dy * PP) || W(i + dz * P)))) continue; to[n++] = new(dx, dy, dz); }
+        if (n == 0) to[n++] = Vector3I.Up; bool slim = d.Key is "trunk_palm"; float r0 = slim ? .17f : d.Key == "cactus" ? .30f : n == 1 ? .15f : .21f; var o = new Vector3(.5f, .5f, .5f); Span<uint> li = stackalloc uint[14], ao = stackalloc uint[14]; for (int q = 0; q < n; q++)
+        {
+            bool trunk = (b[i + to[q].X + to[q].Y * PP + to[q].Z * P] & 15) != 3 && n > 0 && W(i + to[q].X + to[q].Y * PP + to[q].Z * P); var v = (Vector3)to[q]; var e = o + v * (trunk ? .75f : .5f); float r1 = slim ? .17f : d.Key == "cactus" ? .30f : trunk ? .30f : .19f; var ax = v.Normalized(); var s = (MathF.Abs(ax.Y) > .9f ? Vector3.Right : Vector3.Up).Cross(ax).Normalized(); var u = ax.Cross(s); bool flat = MathF.Abs(ax.Y) < .75f; var a = o - ax * .06f;
+            for (int k = 0; k < 7; k++) { float t = k * MathF.Tau / 7; var dir = s * MathF.Cos(t) + u * MathF.Sin(t); var p0 = a + dir * r0; var p1 = o + v * .5f; li[k] = Tri(p0.X, p0.Y, p0.Z, out ao[k]); var c1 = p1.Clamp(Vector3.Zero, Vector3.One); li[k + 7] = Tri(c1.X, c1.Y, c1.Z, out ao[k + 7]); }
+            for (int k = 0; k < 7; k++)
+            {
+                int k1 = (k + 1) % 7; float t0 = k * MathF.Tau / 7, t1 = (k + 1) * MathF.Tau / 7, tm = (t0 + t1) / 2; Vector3 D(float t) => s * MathF.Cos(t) + u * MathF.Sin(t); var nn = D(tm); var an = nn.Abs(); int f = an.X >= an.Y && an.X >= an.Z ? (nn.X > 0 ? 0 : 1) : an.Y >= an.Z ? (nn.Y > 0 ? 2 : 3) : nn.Z > 0 ? 4 : 5; uint rot = f < 2 ? flat ? 1u : 0 : f < 4 ? MathF.Abs(ax.X) > MathF.Abs(ax.Z) ? 1u : 0 : flat ? 1u : 0;
+                int az = (int)MathF.Round(MathF.Atan2(nn.Z, nn.X) / MathF.Tau * 15 + 15) % 15, el = Math.Clamp((int)(MathF.Acos(Math.Clamp(nn.Y, -1, 1)) / MathF.PI * 8), 0, 7); uint c0 = (uint)d.Side & 255 | ((uint)d.Side >> 8 & 15 | (uint)f << 4 | rot << 7) << 8 | (uint)(136 + el * 15 + az) << 24;
+                void E(Vector3 g, uint l0, uint a0) => op.Vtx(x + g.X, y + g.Y, z + g.Z, c0 | a0 << 16, l0); var A = a + D(t0) * r0; var B = a + D(t1) * r0; var C = e + D(t1) * r1; var G = e + D(t0) * r1; if ((B - A).Cross(C - B).Dot(nn) < 0) { E(A, li[k], ao[k]); E(B, li[k1], ao[k1]); E(C, li[k1 + 7], ao[k1 + 7]); E(G, li[k + 7], ao[k + 7]); } else { E(G, li[k + 7], ao[k + 7]); E(C, li[k1 + 7], ao[k1 + 7]); E(B, li[k1], ao[k1]); E(A, li[k], ao[k]); }
+            }
+        }
     }
     /// <summary>Columns and tree trunks are eight-sided.</summary>
     void Round(int x, int y, int z, int i, BlockDef d, ushort q)
@@ -187,7 +204,7 @@ public sealed class Mesher
         {   // a palm crown: fronds that rise, arch and hang
             int nf = lod == 0 ? 11 : lod == 1 ? 8 : 6; var o1 = new Vector3(x + .5f, y + .05f, z + .5f); for (int k = 0; k < nf; k++)
             {
-                uint g = Hash.U(wx, wy, wz, k); float a = k * MathF.Tau / nf + (g & 15) * .02f, len = 4.0f + (g >> 4 & 15) * .07f, rise = .7f + (k % 3) * .42f; var f = new Vector3(MathF.Cos(a), 0, MathF.Sin(a)); var side = new Vector3(-f.Z, 0, f.X) * .95f; Vector3 p1 = o1, p2 = o1 + f * len * .5f + new Vector3(0, rise, 0), p3 = o1 + f * len + new Vector3(0, rise - 1.9f + (k % 3) * .25f, 0); int sh = 190 + (int)(g >> 8 & 63); var nn = f * .5f + Vector3.Up;
+                uint g = Hash.U(wx, wy, wz, k); float a = k * MathF.Tau / nf + (g & 15) * .05f, len = 4.6f + (g >> 4 & 15) * .07f, rise = .7f + (k % 3) * .42f; var f = new Vector3(MathF.Cos(a), 0, MathF.Sin(a)); var side = new Vector3(-f.Z, 0, f.X) * .95f; Vector3 p1 = o1, p2 = o1 + f * len * .5f + new Vector3(0, rise, 0), p3 = o1 + f * len + new Vector3(0, rise - 1.9f + (k % 3) * .25f, 0); int sh = 190 + (int)(g >> 8 & 63); var nn = f * .5f + Vector3.Up;
                 Half(p1, p2, 1, .5f, .10f, .25f); Half(p2, p3, .5f, 0, .25f, .5f); void Half(Vector3 q0, Vector3 q1, float v0, float v1, float s0, float s1) { nn = nn.Normalized(); uint c0 = (uint)d.Leaf | (uint)((nn.X * .5f + .5f) * 255) << 8 | (uint)((nn.Z * .5f + .5f) * 255) << 16; uint lo = c0 | (uint)(s0 * 255) << 24, hi = c0 | (uint)(s1 * 255) << 24; float U = 32 * 2, W = (sh >> 3) * 2; Vector3 A = q0 - side, B = q0 + side, C = q1 + side, D = q1 - side; lv.Vtx(A.X, A.Y, A.Z, lo, li); lv.Uv(U, W + v0); lv.Vtx(D.X, D.Y, D.Z, hi, li); lv.Uv(U, W + v1); lv.Vtx(C.X, C.Y, C.Z, hi, li); lv.Uv(U + 1, W + v1); lv.Vtx(B.X, B.Y, B.Z, lo, li); lv.Uv(U + 1, W + v0); }
             }
             return;

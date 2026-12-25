@@ -9,7 +9,7 @@ public static class Trees
     {
         int R = (int)MathF.Ceiling(rx); for (int y = -(int)ry; y <= ry; y++) for (int z = -R; z <= R; z++) for (int x = -R; x <= R; x++) { float d = (x * x + z * z) / (rx * rx) + y * y / (ry * ry); if (d < 1 - ragged * (float)r.NextDouble()) p(cx + x, cy + y, cz + z, leaf, false); }
     }
-    static (int, int, int) Limb(Put p, int x, int y, int z, float ax, float ay, float az, int len, string wood) { float fx = x, fy = y, fz = z; int ax2 = MathF.Abs(ax) > MathF.Abs(az) ? 1 : 2; if (ay > .75f) ax2 = 0; for (int i = 0; i < len; i++) { fx += ax; fy += ay; fz += az; p((int)MathF.Round(fx), (int)MathF.Round(fy), (int)MathF.Round(fz), T(wood, ax2), true); } return ((int)MathF.Round(fx), (int)MathF.Round(fy), (int)MathF.Round(fz)); }
+    static (int, int, int) Limb(Put p, int x, int y, int z, float ax, float ay, float az, int len, string wood) { float fx = x, fy = y, fz = z; for (int i = 0; i < len; i++) { fx += ax; fy += ay; fz += az; p((int)MathF.Round(fx), (int)MathF.Round(fy), (int)MathF.Round(fz), T(wood, 3), true); } return ((int)MathF.Round(fx), (int)MathF.Round(fy), (int)MathF.Round(fz)); }
     /// <summary>Grows a tree whose trunk stands on (x, y-1, z). Always places the same blocks for the same seed.</summary>
     public static void Grow(string kind, int seed, int x, int y, int z, Put p)
     {
@@ -26,7 +26,6 @@ public static class Trees
                     else if (habit == 1) { for (int i = 0; i < 5; i++) { a += 1.256 + r.NextDouble() * .5; Bough(h - 2 - (i & 1), a, .34f + (float)r.NextDouble() * .3f, 3 + r.Next(3), 2.3f + (float)r.NextDouble() * .8f, 1.6f); } Blob(p, r, x, y + h + 1, z, 2.5f, 2.0f, lf, .3f); }
                     else if (habit == 2) { for (int i = 0; i < 6; i++) { a += 2.2 + r.NextDouble() * .5; Bough(h - 6 + i, a, .3f, 2 + (i < 3 ? 1 : 0), 2.3f - i * .12f, 1.5f); } Blob(p, r, x, y + h + 1, z, 2.1f, 2.7f, lf, .3f); }
                     else { for (int i = 0; i < 4; i++) { int dx = i == 0 ? 1 : i == 1 ? -1 : 0, dz = i == 2 ? 1 : i == 3 ? -1 : 0, n = r.Next(3); for (int q = -2; q < n; q++) p(x + dx, y + q, z + dz, T(wood), true); } for (int i = 0; i < 6; i++) { a += 1.05 + r.NextDouble() * .4; Bough(h - 4 + r.Next(3), a, .45f, 4 + r.Next(3), 2.8f + (float)r.NextDouble(), 2.1f); } Blob(p, r, x, y + h + 2, z, 3.4f, 2.8f, lf, .3f); }
-                    if (habit < 3 && r.Next(3) == 0) { double q = r.NextDouble() * 6.28; p(x + (int)Math.Round(Math.Cos(q)), y, z + (int)Math.Round(Math.Sin(q)), T(wood), true); }
                     break;
                 }
             case "birch": h = 8 + r.Next(5); Trunk("birch", h); for (int i = 3; i <= h + 1; i++) { float t = (i - 3f) / (h - 2); float rad = 2.3f * MathF.Sin(MathF.PI * Math.Clamp(.18f + t * .78f, 0, 1)) + .4f; Blob(p, r, x, y + i, z, rad, .9f, L("birch"), .5f); } break;
@@ -38,7 +37,7 @@ public static class Trees
                 }
             case "jungle": h = 14 + r.Next(10); Trunk("jungle", h); Blob(p, r, x, y + h, z, 4.6f, 3.1f, L("jungle")); for (int i = 0; i < 4; i++) { double a = r.NextDouble() * 6.28; int at = h - 3 - r.Next(h / 2); var (bx, by, bz) = Limb(p, x, y + at, z, (float)Math.Cos(a), .4f, (float)Math.Sin(a), 3, "jungle"); Blob(p, r, bx, by, bz, 2.8f, 2.2f, L("jungle"), .15f); } break;
             case "willow": h = 6 + r.Next(3); Trunk("willow", h); Blob(p, r, x, y + h, z, 4.2f, 2.2f, L("willow")); for (int i = 0; i < 26; i++) { double a = r.NextDouble() * 6.28; float d = 3 + (float)r.NextDouble() * 1.3f; int lx = x + (int)MathF.Round((float)Math.Cos(a) * d), lz = z + (int)MathF.Round((float)Math.Sin(a) * d), n = 2 + r.Next(4); for (int k = 0; k < n; k++) p(lx, y + h - 1 - k, lz, L("willow"), false); } break;
-            case "palm": h = 7 + r.Next(5); Trunk("palm", h); p(x, y + h, z, L("palm"), false); break;
+            case "palm": { h = 7 + r.Next(5); int dx = r.Next(3) - 1, dz = dx == 0 ? r.Next(2) * 2 - 1 : 0, b1 = 2 + r.Next(2), b2 = b1 + 2 + r.Next(2); for (int i = 0; i < h; i++) { if (i == b1 || i == b2) { x += dx; z += dz; } p(x, y + i, z, T("palm", 3), true); } } p(x, y + h, z, L("palm"), false); break;
             case "cherry": { h = 4 + r.Next(2); Trunk("cherry", h); var lf = L("cherry"); double a = r.NextDouble() * 6.28; for (int i = 0; i < 4; i++) { a += 1.57 + r.NextDouble() * .4; var (bx, by, bz) = Limb(p, x, y + h - 2, z, (float)Math.Cos(a), .55f, (float)Math.Sin(a), 3 + r.Next(2), "cherry"); Blob(p, r, bx, by, bz, 2.9f + (float)r.NextDouble() * .6f, 2.3f, lf, .15f); } Blob(p, r, x, y + h + 2, z, 3.2f, 2.8f, lf); break; }
             case "acacia": { h = 5 + r.Next(3); double a = r.NextDouble() * 6.28; Trunk("oak", h - 2); var (bx, by, bz) = Limb(p, x, y + h - 3, z, (float)Math.Cos(a) * .8f, .8f, (float)Math.Sin(a) * .8f, 4, "oak"); Blob(p, r, bx, by + 1, bz, 4.4f, 1.1f, L("acacia")); var (cx, cy, cz) = Limb(p, x, y + h - 3, z, -(float)Math.Cos(a) * .9f, .5f, -(float)Math.Sin(a) * .9f, 3, "oak"); Blob(p, r, cx, cy + 1, cz, 2.9f, 1.0f, L("acacia")); break; }
             case "bush": Blob(p, r, x, y, z, 1.7f + (float)r.NextDouble() * .8f, 1.4f, L(r.Next(2) == 0 ? "oak" : "beech")); p(x, y, z, T("oak"), true); break;
@@ -70,7 +69,7 @@ public sealed partial class WorldGen
         // where the ground climbs, a half step on every second riser turns stairs into a slope
         for (int z = 0; z < 32; z++) for (int x = 0; x < 32; x++)
             {
-                ref var s = ref sites[(z + 1) * 34 + x + 1]; if (s.H < SEA + 1.5f || s.Mount * SS(76, 100, s.H) > .05f) continue; float hx = sites[(z + 1) * 34 + x + 2].H - sites[(z + 1) * 34 + x].H, hz = sites[(z + 2) * 34 + x + 1].H - sites[z * 34 + x + 1].H; if (hx * hx + hz * hz < .12f) continue; int y = (int)MathF.Ceiling(s.H); float f = s.H - (y - 1); if (f < .5f) continue; int c = z << 5 | x; ushort g = buf[(y - 1) << 10 | c]; if (buf[y << 10 | c] != 0) continue;
+                ref var s = ref sites[(z + 1) * 34 + x + 1]; if (s.H < SEA + 1.5f || s.Mount * SS(76, 100, s.H) > .55f) continue; float hx = sites[(z + 1) * 34 + x + 2].H - sites[(z + 1) * 34 + x].H, hz = sites[(z + 2) * 34 + x + 1].H - sites[z * 34 + x + 1].H; if (hx * hx + hz * hz < .12f) continue; int y = (int)MathF.Ceiling(s.H); float f = s.H - (y - 1); if (f < .5f) continue; int c = z << 5 | x; ushort g = buf[(y - 1) << 10 | c]; if (buf[y << 10 | c] != 0) continue;
                 ushort b = Slope[g >> 4]; if (b != 0) buf[y << 10 | c] = b;
             }
         for (int gz = Mathf.FloorToInt((oz - 9) / 5f); gz <= (oz + 40) / 5; gz++) for (int gx = Mathf.FloorToInt((ox - 9) / 5f); gx <= (ox + 40) / 5; gx++)
@@ -97,7 +96,7 @@ public sealed partial class WorldGen
                         case Biome.Maple: if (f < .12f * d) p = f * 97 % 1 < .5f ? B("fern_02") : B("grass_dry"); break; case Biome.Taiga: if (f < .2f * d) p = f * 97 % 1 < .75f ? B("fern_02") : B("shrub_04"); break; case Biome.Jungle: if (f < .5f) p = (f * 97 % 1) switch { < .45f => B("fern_02"), < .7f => B("weed_plant_02"), < .85f => B("grass_tall"), _ => B("shrub_03") }; break;
                         case Biome.Savanna: if (f < .5f * d) p = f * 97 % 1 < .8f ? B("grass_dry") : B("grass_tall"); break; case Biome.Swamp: if (f < .25f) p = f * 97 % 1 < .5f ? B("reeds") : B("nettle_plant"); break; default: if (f < .1f) p = B("grass_short"); break;
                     }
-                else if (g == bSand && s.B == Biome.Desert) { if (f < .004f) { int n = 1 + (int)(f * 1000 % 3); for (int i = 1; i <= n; i++) buf[(y + i) << 10 | c] = B("cactus"); continue; } if (f < .012f) p = f * 997 % 1 < .5f ? B("cheiridopsis_succulent") : B("grass_dry"); }
+                else if (g == bSand && s.B == Biome.Desert) { if (f < .004f) { int n = 1 + (int)(f * 1000 % 3); for (int i = 1; i <= n; i++) buf[(y + i) << 10 | c] = B("cactus"); if (n > 1 && x is > 1 and < 30) { int sd = Hash.F(wx, wz, 9) < .5f ? 1 : -1; if (buf[(y + n) << 10 | c + sd] == 0) { buf[(y + n) << 10 | c + sd] = (ushort)(B("cactus") | 3); buf[(y + n + 1) << 10 | c + sd] = B("cactus"); } } continue; } if (f < .012f) p = f * 997 % 1 < .5f ? B("cheiridopsis_succulent") : B("grass_dry"); }
                 else if (g == bSand && s.B == Biome.Beach) { if (f < .01f) p = B("crystalline_iceplant"); } else if (g == bRedSand || g == bDry) { if (f < .015f) p = B("grass_dry"); } else if (g == bStone && f < .006f && y < 140) p = B("shrub_02");
                 if ((g == bGrass || g == bForest || g == bMud) && s.H < SEA + 1.4f && s.H >= SEA && f < .3f && k2 > -.1f) p = B("reeds");
                 if (g == bSnowG || g == bPodzol && s.B == Biome.SnowTaiga) p = (ushort)(Blocks.SnowLayer << 4 | (k2 > .25f ? 1 : 0)); if (p != 0) buf[(y + 1) << 10 | c] = p;
