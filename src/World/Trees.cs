@@ -31,7 +31,7 @@ public static class Trees
             case "birch": h = 8 + r.Next(5); Trunk("birch", h); for (int i = 3; i <= h + 1; i++) { float t = (i - 3f) / (h - 2); float rad = 2.3f * MathF.Sin(MathF.PI * Math.Clamp(.18f + t * .78f, 0, 1)) + .4f; Blob(p, r, x, y + i, z, rad, .9f, L("birch"), .5f); } break;
             case "spruce": case "pine":
                 {
-                    bool pine = kind == "pine"; h = (pine ? 13 : 10) + r.Next(9); Trunk(kind, h); int start = pine ? h / 2 : 2 + r.Next(2); float w = pine ? 2.6f : 2.2f + h * .11f; ushort lf = L(kind);
+                    bool pine = kind == "pine"; h = (pine ? 13 : 10) + r.Next(9); for (int i = 0; i < h; i++) p(x, y + i, z, T(kind, i > h * (pine ? .5f : .38f) ? 3 : 0), true); int start = pine ? h / 2 : 2 + r.Next(2); float w = pine ? 2.6f : 2.2f + h * .11f; ushort lf = L(kind);
                     for (int i = start; i < h + 2; i++) { float t = (float)(i - start) / (h + 1 - start); float rad = w * (1 - t) * ((i - start) % 3 == 0 ? 1.12f : (i - start) % 3 == 1 ? .82f : .55f) + .3f; if (i < h) rad = Math.Max(rad, 1.15f); int R = (int)rad + 1; for (int dz = -R; dz <= R; dz++) for (int dx = -R; dx <= R; dx++) if (dx * dx + dz * dz <= rad * rad + .4f * r.NextDouble()) p(x + dx, y + i, z + dz, lf, false); }
                     p(x, y + h + 1, z, lf, false); break;
                 }
@@ -78,10 +78,16 @@ public sealed partial class WorldGen
                     int y = (int)MathF.Ceiling(s.H); if (s.Mount > .15f) { int lx = x - ox, lz = z - oz; if ((uint)lx < 32 && (uint)lz < 32) { } } // overhang noise is mild where trees grow
                     Trees.Grow(kind, (int)Hash.U(gx, gz, Seed, 8), x, y, z, P); if ((uint)(x - ox) < 32 && (uint)(z - oz) < 32) for (int k = 1; k < 5; k++) { int o = (y - k) << 10 | (z - oz) << 5 | (x - ox); if (buf[o] == 0) buf[o] = Blocks.B("trunk_oak"); else break; }
                 }
+        // dripstone and crystals in the caves
+        for (int z = 0; z < 32; z++) for (int x = 0; x < 32; x++)
+            {
+                uint h = Hash.U(ox + x, oz + z, Seed, 31); int c = z << 5 | x; float zone = nd.At((ox + x) / 19f + 70, (oz + z) / 19f); if ((h & 255) > (zone > .25f ? 90 : 14)) continue; int top = Math.Min(200, (int)sites[(z + 1) * 34 + x + 1].H - 6);
+                for (int y = 11; y < top; y++) { if (buf[y << 10 | c] != 0) continue; ushort dn = buf[(y - 1) << 10 | c], hi = buf[(y + 1) << 10 | c]; bool fl = dn != 0 && Blocks.Has(dn, BF.Opaque), ro = hi != 0 && Blocks.Has(hi, BF.Opaque); if (fl == ro) continue; uint g = Hash.U(ox + x, y, oz + z, 5); int kind = (int)(nd.At((ox + x) / 41f, (oz + z) / 41f + y * .05f) * 3 + 3) % 3; bool gem = zone > .38f ? (g & 7) == 0 : (g & 63) == 0; buf[y << 10 | c] = (ushort)(B(gem ? kind == 0 ? "crystal_blue" : kind == 1 ? "crystal_violet" : "crystal_amber" : "dripstone") | (ro ? 1 : 0)); y++; }
+            }
         for (int z = 0; z < 32; z++) for (int x = 0; x < 32; x++)
             {
                 ref var s = ref sites[(z + 1) * 34 + x + 1]; int y = Math.Min(250, (int)s.H + 17); int c = z << 5 | x; while (y > 40 && (buf[y << 10 | c] == 0 || Blocks.Sh(buf[y << 10 | c]) is Shape.Leaves or Shape.Column)) y--; ushort g = buf[y << 10 | c], up = buf[(y + 1) << 10 | c]; if (up != 0 || Blocks.Sh(g) == Shape.Slab) continue; float f = Hash.F(ox + x, oz + z, Seed, 11); int wx = ox + x, wz = oz + z; float k = nd.At(wx / 23f + 7, wz / 23f), k2 = nd.At(wx / 9f, wz / 9f + 30);
-                if (g >> 4 == Blocks.Water) { if (s.B == Biome.Swamp && f < .06f || s.River > 0 && f < .006f) buf[(y + 1) << 10 | c] = B("lily"); if (s.Temp < -.45f) buf[y << 10 | c] = (ushort)(Blocks.Ice << 4);
+                if (g >> 4 == Blocks.Water) { if (s.B == Biome.Swamp && f < .06f || s.River > 0 && f < .006f) buf[(y + 1) << 10 | c] = B("lily"); if (s.Temp < -.45f) { buf[y << 10 | c] = (ushort)(Blocks.Ice << 4); if (nd.At(wx / 17f + 30, wz / 11f) + .4f * nd.At(wx / 4f, wz / 4f + 9) > .16f) buf[(y + 1) << 10 | c] = (ushort)(Blocks.SnowLayer << 4); }
                     int fy = y; while (fy > 20 && buf[fy << 10 | c] >> 4 == Blocks.Water) fy--; int dp = y - fy; if (dp >= 4 && Blocks.Seabed(buf[fy << 10 | c] >> 4))
                     {   // reefs in warm water, boulders anywhere
                         float reef = nd.At(wx / 37f + 90, wz / 37f), lump = nd.At(wx / 5.5f, wz / 5.5f + 60); if (s.Temp > -.12f && dp < 22 && reef > .12f && lump > .18f) { int n = 1 + (lump > .42f ? 1 : 0) + (lump > .62f ? 1 : 0); for (int i = 0; i < n && i < dp - 2; i++) buf[(fy + 1 + i) << 10 | c] = (ushort)(Blocks.Coral0 + (int)(Hash.U(wx >> 2, wz >> 2, 3) % 3) << 4); }

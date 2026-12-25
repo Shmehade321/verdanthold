@@ -23,7 +23,7 @@ public static class Mats
         if (skip == loadedSkip) return; loadedSkip = skip; Layer.Clear(); LayerAvg.Clear(); LeafLayer.Clear(); LeafAvg.Clear();
         TexA = LoadPack("res://assets/packs/block_a.bin", skip, Layer, LayerAvg); TexN = LoadPack("res://assets/packs/block_n.bin", skip, null, null); TexLeaf = LoadPack("res://assets/packs/leaf.bin", Math.Max(0, skip - 1), LeafLayer, LeafAvg, Blocks.LeafTex.ToArray()); Leaf.SetShaderParameter("tex", TexLeaf); Fuzz.SetShaderParameter("tex", TexLeaf);
         int H = 512; var img = Image.CreateEmpty(3, H, false, Image.Format.Rgbaf); int L(string t) => Layer.TryGetValue(t, out var i) ? i : throw new Exception("No texture " + t);
-        string[] natural = { "stone", "dirt", "grass", "turf", "sand", "red_sand", "snow", "snow_packed", "gravel", "forest_floor", "podzol", "mud", "moss", "deepslate", "basalt", "dry_ground", "autumn_floor", "clay", "sandstone", "farmland" };
+        string[] natural = { "stone", "dirt", "grass", "turf", "sand", "red_sand", "snow", "snow_packed", "gravel", "forest_floor", "podzol", "mud", "moss", "deepslate", "basalt", "dry_ground", "autumn_floor", "clay", "sandstone", "farmland", "ice" };
         foreach (var m in Blocks.Mats) { int l = L(m.Tex); img.SetPixel(0, m.Id, new(l, m.Scale, m.Metal, m.Emit)); img.SetPixel(1, m.Id, new(m.Tint.R, m.Tint.G, m.Tint.B, m.Biome ? 1 : 0)); img.SetPixel(2, m.Id, new(m.Overlay == null ? -1 : L(m.Overlay), m.Rough, m.Normal, natural.Contains(m.Tex) ? 1 : 0)); }
         Table = ImageTexture.CreateFromImage(img); foreach (var m in new[] { Solid, Glass }) m.SetShaderParameter("table", Table); Solid.SetShaderParameter("tex_a", TexA); Solid.SetShaderParameter("tex_n", TexN);
     }

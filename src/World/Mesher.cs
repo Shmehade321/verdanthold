@@ -148,12 +148,25 @@ public sealed class Mesher
                         default:
                             {
                                 for (int f = 0; f < 6; f++) nb[f] = b[i + Dir[f]]; int n = Blocks.Boxes(q, nb, boxes, true); CellLight(i); bool glass = (d.Flags & BF.Glass) != 0;
-                                if (d.Shape == Shape.Column && (q & 15) == 3) { Branch(x, y, z, i, d); break; } if (d.Shape == Shape.Column) { Round(x, y, z, i, d, q); break; }
+                                if (d.Shape == Shape.Spike) { Spike(x, y, z, i, d, q, Hash.U(wx0 + x, wy0 + y, wz0 + z)); break; } if (d.Shape == Shape.Column && (q & 15) == 3) { Branch(x, y, z, i, d); break; } if (d.Shape == Shape.Column) { Round(x, y, z, i, d, q); break; }
                                 for (int k = 0; k < n; k++) { bool gz = glass && boxes[k].Mat < 0; BoxFaces(gz ? gl : op, boxes[k], x, y, z, i, d, -1, gz); }
                                 break;
                             }
                     }
                 }
+    }
+    /// <summary>Dripstone and crystals: a cluster of leaning six-sided points, standing on the floor or hanging from the roof.</summary>
+    void Spike(int x, int y, int z, int i, BlockDef d, ushort q, uint h)
+    {
+        bool hang = (q & 1) != 0, gem = (d.R | d.G | d.B) > 0; int n = 3 + (int)(h % 3); uint li = Avg(i); for (int k = 0; k < n; k++)
+        {
+            uint g = h * (uint)(k * 7919 + 1) >> 7; float ang = k * 2.4f + (g & 15) * .05f, off = k == 0 ? .04f : .20f + (g >> 4 & 7) * .012f, hh = k == 0 ? .92f - (g & 7) * .03f : .34f + (g >> 7 & 15) * .02f, r = k == 0 ? (gem ? .12f : .17f) : (gem ? .07f : .10f), lean = k == 0 ? .05f : gem ? .30f : .08f; var o = new Vector3(.5f + MathF.Cos(ang) * off, 0, .5f + MathF.Sin(ang) * off); var tip = o + new Vector3(MathF.Cos(ang) * lean, hh, MathF.Sin(ang) * lean); var mid = gem ? o.Lerp(tip, .74f) : o.Lerp(tip, .45f); float rm = gem ? r * .95f : r * .55f;
+            for (int s = 0; s < 6; s++)
+            {
+                float a0 = s * MathF.Tau / 6 + k, a1 = a0 + MathF.Tau / 6, am = (a0 + a1) / 2; var nn = new Vector3(MathF.Cos(am), hang ? -.25f : .25f, MathF.Sin(am)).Normalized(); int f = MathF.Abs(nn.X) > MathF.Abs(nn.Z) ? (nn.X > 0 ? 0 : 1) : nn.Z > 0 ? 4 : 5; int az = (int)MathF.Round(MathF.Atan2(nn.Z, nn.X) / MathF.Tau * 15 + 15) % 15, el = Math.Clamp((int)(MathF.Acos(nn.Y) / MathF.PI * 8), 0, 7); uint c0 = (uint)d.Side & 255 | ((uint)d.Side >> 8 & 15 | (uint)f << 4) << 8 | (uint)(136 + el * 15 + az) << 24;
+                Vector3 D(float a) => new(MathF.Cos(a), 0, MathF.Sin(a)); void E(Vector3 v, uint ao) => op.Vtx(x + v.X, y + (hang ? 1 - v.Y : v.Y), z + v.Z, c0 | ao << 16, li); var A = o + D(a0) * r; var B = o + D(a1) * r; var C = mid + D(a1) * rm; var G = mid + D(a0) * rm; if (hang) { E(A, 150); E(B, 150); E(C, 230); E(G, 230); E(G, 230); E(C, 230); E(tip, 255); E(tip, 255); } else { E(G, 230); E(C, 230); E(B, 150); E(A, 150); E(tip, 255); E(tip, 255); E(C, 230); E(G, 230); }
+            }
+        }
     }
     /// <summary>A limb: tapering tubes from the middle of the block towards every piece of the same tree it touches, corners included.</summary>
     void Branch(int x, int y, int z, int i, BlockDef d)
@@ -175,13 +188,13 @@ public sealed class Mesher
     /// <summary>Columns and tree trunks are eight-sided.</summary>
     void Round(int x, int y, int z, int i, BlockDef d, ushort q)
     {
-        int ax = q & 15; float r = d.Tab == "Wood" ? .46f : .42f; int axisN = ax == 1 ? 1 : ax == 2 ? P : PP; bool capA = !(b[i + axisN] == q || Blocks.Opaque(b[i + axisN])), capB = !(b[i - axisN] == q || Blocks.Opaque(b[i - axisN]));
+        int ax = q & 15; bool trunk = d.Tab == "Wood" && d.Key.StartsWith("trunk"), flare = trunk && ax == 0 && Blocks.Opaque(b[i - PP]); float r = trunk ? .43f : d.Tab == "Wood" ? .46f : .42f; int axisN = ax == 1 ? 1 : ax == 2 ? P : PP; bool capA = !(b[i + axisN] == q || Blocks.Opaque(b[i + axisN])), capB = !(b[i - axisN] == q || Blocks.Opaque(b[i - axisN]));
         for (int k = 0; k < 8; k++)
         {
             float a0 = (k + .5f) * MathF.PI / 4, a1 = (k + 1.5f) * MathF.PI / 4, am = (a0 + a1) / 2; int f; float c = MathF.Cos(am), s = MathF.Sin(am); int near = MathF.Abs(c) >= MathF.Abs(s) - .001f ? (c > 0 ? 0 : 1) : (s > 0 ? 2 : 3); // side in the ring plane
             f = ax switch { 1 => near switch { 0 => 2, 1 => 3, 2 => 4, _ => 5 }, 2 => near switch { 0 => 0, 1 => 1, 2 => 2, _ => 3 }, _ => near switch { 0 => 0, 1 => 1, 2 => 4, _ => 5 } }; uint rot = ax == 0 ? 0u : 1u; if (ax == 2 && f >= 2) rot = 0;
             uint c0 = (uint)d.Side & 255 | ((uint)d.Side >> 8 & 15 | (uint)f << 4 | rot << 7) << 8 | (uint)(128 + (int)(am * 4 / MathF.PI + .01f) % 8) << 24;
-            Vector3 V(float a, float t) { float p = .5f + MathF.Cos(a) * r, w = .5f + MathF.Sin(a) * r; return ax switch { 1 => new(t, p, w), 2 => new(p, w, t), _ => new(p, t, w) }; }
+            Vector3 V(float a, float t) { float r1 = flare && t < .5f ? r * 1.42f : r; float p = .5f + MathF.Cos(a) * r1, w = .5f + MathF.Sin(a) * r1; return ax switch { 1 => new(t, p, w), 2 => new(p, w, t), _ => new(p, t, w) }; }
             void E(Vector3 v) { uint li = Tri(v.X, v.Y, v.Z, out var ao); op.Vtx(x + v.X, y + v.Y, z + v.Z, c0 | ao << 16, li); }
             bool flip = ax != 0; if (flip) { E(V(a0, 0)); E(V(a0, 1)); E(V(a1, 1)); E(V(a1, 0)); } else { E(V(a1, 0)); E(V(a1, 1)); E(V(a0, 1)); E(V(a0, 0)); }
             if (k % 2 == 0) for (int e = 0; e < 2; e++) if (e == 0 ? capA : capB)
@@ -197,6 +210,7 @@ public sealed class Mesher
         n = n.Normalized(); uint c0 = (uint)tex | (uint)((n.X * .5f + .5f) * 255) << 8 | (uint)((n.Z * .5f + .5f) * 255) << 16; uint lo = c0 | (uint)(swLow * 255) << 24, hi = c0 | (uint)(swHigh * 255) << 24; float U = tint * 2, W = (shade >> 3) * 2;
         t.Vtx(a.X, a.Y, a.Z, lo, light); t.Uv(U, W + 1); t.Vtx(d.X, d.Y, d.Z, hi, light); t.Uv(U, W); t.Vtx(c.X, c.Y, c.Z, hi, light); t.Uv(U + 1, W); t.Vtx(b.X, b.Y, b.Z, lo, light); t.Uv(U + 1, W + 1);
     }
+    static readonly int Spruce = Blocks.ByKey["leaves_spruce"].Leaf, Pine = Blocks.ByKey["leaves_pine"].Leaf;
     void Leaf(int x, int y, int z, int i, BlockDef d, int lod, int wx, int wy, int wz)
     {
         Vector3 n = Vector3.Zero; int open = 0, solidN = 0; for (int f = 0; f < 6; f++) { ushort o = b[i + Dir[f]]; if (Blocks.Sh(o) != Shape.Leaves && !Blocks.Opaque(o)) { n += Blocks.Face[f]; open++; } else solidN++; }
@@ -206,6 +220,16 @@ public sealed class Mesher
             {
                 uint g = Hash.U(wx, wy, wz, k); float a = k * MathF.Tau / nf + (g & 15) * .05f, len = 4.6f + (g >> 4 & 15) * .07f, rise = .7f + (k % 3) * .42f; var f = new Vector3(MathF.Cos(a), 0, MathF.Sin(a)); var side = new Vector3(-f.Z, 0, f.X) * .95f; Vector3 p1 = o1, p2 = o1 + f * len * .5f + new Vector3(0, rise, 0), p3 = o1 + f * len + new Vector3(0, rise - 1.9f + (k % 3) * .25f, 0); int sh = 190 + (int)(g >> 8 & 63); var nn = f * .5f + Vector3.Up;
                 Half(p1, p2, 1, .5f, .10f, .25f); Half(p2, p3, .5f, 0, .25f, .5f); void Half(Vector3 q0, Vector3 q1, float v0, float v1, float s0, float s1) { nn = nn.Normalized(); uint c0 = (uint)d.Leaf | (uint)((nn.X * .5f + .5f) * 255) << 8 | (uint)((nn.Z * .5f + .5f) * 255) << 16; uint lo = c0 | (uint)(s0 * 255) << 24, hi = c0 | (uint)(s1 * 255) << 24; float U = 32 * 2, W = (sh >> 3) * 2; Vector3 A = q0 - side, B = q0 + side, C = q1 + side, D = q1 - side; lv.Vtx(A.X, A.Y, A.Z, lo, li); lv.Uv(U, W + v0); lv.Vtx(D.X, D.Y, D.Z, hi, li); lv.Uv(U, W + v1); lv.Vtx(C.X, C.Y, C.Z, hi, li); lv.Uv(U + 1, W + v1); lv.Vtx(B.X, B.Y, B.Z, lo, li); lv.Uv(U + 1, W + v0); }
+            }
+            return;
+        }
+        if (d.Leaf == Spruce || d.Leaf == Pine)
+        {   // boughs that reach out from the trunk and droop at the tip
+            float ba = MathF.Abs(n.X) + MathF.Abs(n.Z) > .1f ? MathF.Atan2(n.Z, n.X) + ((h >> 9 & 15) - 7.5f) * .05f : (h >> 9 & 63) * .1f; float L = sz * 1.25f; int m = lod == 0 ? 5 : lod == 1 ? 4 : 2;
+            if (open >= 5) { for (int k = 0; k < 3; k++) { float a = ba + k * MathF.PI / 3; var u = new Vector3(MathF.Cos(a), 0, MathF.Sin(a)) * .34f; var up = new Vector3(0, 1.5f, 0); var q0 = o0 - Vector3.Up * .75f; Card(lv, q0 - u, q0 + u, q0 + u + up, q0 - u + up, d.Leaf, new(u.X, .8f, u.Z), ti, shade, li, .10f, .30f); } m = 3; L *= .7f; } for (int k = 0; k < m; k++)
+            {
+                float a = ba + (k == 0 ? 0 : k == 1 ? .85f : k == 2 ? -.85f : k == 3 ? .3f : 3.0f), dr = k == 4 ? .15f : k == 3 ? 1.05f : .42f + (h >> (k * 3) & 7) * .03f, l2 = k == 0 ? L : L * .86f; var f = new Vector3(MathF.Cos(a), 0, MathF.Sin(a)); var sd = new Vector3(-f.Z, 0, f.X) * (sz * (lod == 0 ? .70f : .85f)); var p0 = o0 - f * (l2 * .85f) + new Vector3(0, k == 3 ? .55f : .30f + k * .05f, 0); var p1 = o0 + f * (l2 * .8f) + new Vector3(0, .24f - dr * l2 * 1.25f, 0);
+                Card(lv, p0 - sd, p0 + sd, p1 + sd, p1 - sd, d.Leaf, f * .55f + Vector3.Up * .8f, ti, shade, li, .10f, .30f);
             }
             return;
         }

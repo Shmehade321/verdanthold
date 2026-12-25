@@ -8,7 +8,7 @@ void fragment() {
 	vec2 cell = floor(wp.xz / 32.); if (all(lessThan(abs(cell - centre), vec2(31.))) && texelFetch(mask, ivec2(mod(cell, 64.)), 0).r > .5) discard;
 	float d = distance(wp.xz, cam_pos.xz), k = smoothstep(850., 1500., d); vec3 n = normalize(wn), c, e = vec3(0.); vec3 v = normalize(cam_pos.xyz - wp);
 	if (sea) { float g = texture(noise_tex, wp.xz / 190. + world_time * .002).r + texture(noise_tex, wp.zx / 61.).g - 1.; float F = .02 + .98 * pow(1. - clamp(v.y + .05 + g * .03, 0., 1.), 5.); c = vec3(0.); vec3 body = vec3(.012, .062, .070) * (amb_sky * 1.5 + max(sun_dir.y, 0.) * sun_vis * vec3(.7, .68, .6)) * 2.2 * (1. + g * .25); e = body * (1. - F) + mix(amb_side, amb_sky, .35) * .9 * F; }
-	else { float g = texture(noise_tex, wp.xz / 53.).r + texture(noise_tex, wp.zx / 17.).g - 1.; c = COLOR.rgb * (1. + g * .5 * smoothstep(1500., 300., d)); }
+	else { float g = texture(noise_tex, wp.xz / 53.).r + texture(noise_tex, wp.zx / 17.).g - 1.; c = COLOR.rgb * (1. + g * .5 * smoothstep(1500., 300., d)); float wood = 1. - COLOR.a; if (wood > .02) { vec2 q = wp.xz / 46.; float a0 = texture(noise_tex, q).b, ax = texture(noise_tex, q + vec2(.018, 0.)).b - a0, az = texture(noise_tex, q + vec2(0., .018)).b - a0; float near = smoothstep(1400., 200., d); c *= mix(1., clamp(.35 + 1.5 * a0, .3, 1.5), wood * near); n = normalize(n - vec3(ax, 0., az) * 9. * wood * near); } }
 	ALBEDO = c * (1. - k); EMISSION = mix(e, fog_col, k); ROUGHNESS = 1.; SPECULAR = 0.; NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.)).xyz);
 	IRRADIANCE = vec4(ambient_at(n, 1., vec3(0.)), 1.); RADIANCE = vec4(0., 0., 0., 1.);
 }

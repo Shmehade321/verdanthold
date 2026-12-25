@@ -5,7 +5,7 @@ uniform float cover = .45; uniform float storm = 0.; uniform float flash = 0.; u
 vec3 atmo(vec3 d) { // two-lobe analytic sky, tuned against photographs
 	float mu = dot(d, sun_dir), h = max(d.y, 0.), sh = sun_dir.y; float day = smoothstep(-.18, .16, sh), set = exp(-pow((sh - .02) / .16, 2.)); float air = 1. / (h * 5.5 + .28);
 	vec3 zen = mix(vec3(.0025, .0045, .012), vec3(.085, .215, .52), day); vec3 hor = mix(vec3(.007, .011, .022), vec3(.50, .66, .84), day); vec3 c = mix(zen, hor, clamp(pow(1. - h, 4.2) + .04 * air, 0., 1.));
-	vec3 warm = vec3(1.25, .46, .13); float toward = pow(clamp(mu * .5 + .5, 0., 1.), 3.); c = mix(c, warm * (.35 + .9 * toward), set * exp(-h * 5.) * (.22 + .72 * toward)); c += vec3(.55, .16, .22) * set * exp(-h * 2.4) * .13;
+	vec3 warm = vec3(1.25, .46, .13); float toward = pow(clamp(mu * .5 + .5, 0., 1.), 3.); c = mix(c, warm * (.35 + .9 * toward), set * exp(-h * 5.) * (.30 + .80 * toward)); c += vec3(.62, .20, .24) * set * exp(-h * 2.0) * (.20 + .16 * toward);
 	c += mix(warm, vec3(1., .93, .8), smoothstep(.0, .35, sh)) * day * (pow(max(mu, 0.), 9.) * .13 + pow(max(mu, 0.), 90.) * .28); return mix(c, vec3(dot(c, vec3(.33))) * vec3(.62, .68, .76), storm * .82); }
 float fbm(vec2 p) { return texture(noise_tex, p).r * .55 + texture(noise_tex, p * 2.7 + .31).g * .28 + texture(noise_tex, p * 7.1 + .7).r * .17; }
 float dens(vec3 p) { // a flat map says where clouds stand, a 3D one gives them rounded tops and billows

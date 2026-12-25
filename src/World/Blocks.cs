@@ -2,7 +2,7 @@ using System.Runtime.CompilerServices;
 using Godot;
 namespace Verdanthold;
 
-public enum Shape : byte { Air, Cube, Log, Leaves, Slab, Stairs, Fence, Wall, Pane, Door, Trapdoor, Gate, Ladder, Vine, Torch, Cross, Water, Lava, Carpet, Snow, Lever, Button, Plate, Wire, Repeater, Lily, Column, Crop, Light, Panel, Rail, Piston, PistonHead, Beam, Machine, Sensor }
+public enum Shape : byte { Air, Cube, Log, Leaves, Slab, Stairs, Fence, Wall, Pane, Door, Trapdoor, Gate, Ladder, Vine, Torch, Cross, Water, Lava, Carpet, Snow, Lever, Button, Plate, Wire, Repeater, Lily, Column, Crop, Light, Panel, Rail, Piston, PistonHead, Beam, Machine, Sensor, Spike }
 public enum Snd : byte { Stone, Grass, Dirt, Sand, Snow, Wood, Glass, Metal, Cloth, Leaves, Water }
 [Flags] public enum BF : ushort { None = 0, Opaque = 1, Solid = 2, Sink = 4, Replace = 8, Falls = 16, Glass = 32, NeedsFloor = 64, Climb = 128, Hidden = 256, Biome = 512, Tick = 1024, Sway = 2048, Cube = 4096 }
 
@@ -80,7 +80,7 @@ public static class Blocks
         foreach (var (k, n, c) in new[] { ("rose", "Rose coral", new Color(1.05f, .42f, .52f)), ("amber", "Amber coral", new Color(1.25f, .72f, .30f)), ("violet", "Violet coral", new Color(.62f, .46f, .98f)) }) { Coral1 = Cube("coral_" + k, n, N, Snd.Stone, M("sandstone", 1, normal: 1.4f, tint: c)).Id; if (Coral0 == 0) Coral0 = Coral1; }
         SeaKelp = Leaf("sea_kelp"); SeaGrass = Leaf("sea_grass"); SeaFan = Leaf("sea_fan"); SeaHorn = Leaf("sea_horn"); SeaTube = Leaf("sea_tube");
         Snow = Cube("snow", "Snow", N, Snd.Snow, M("snow", 4)).Id; Cube("packed_snow", "Packed snow", N, Snd.Snow, M("snow_packed", 2));
-        var ice = Cube("ice", "Ice", N, Snd.Glass, M("ice", 2, rough: .5f)); Ice = ice.Id; Cube("blue_ice", "Blue ice", N, Snd.Glass, M("ice_blue", 2, rough: .5f));
+        var ice = Cube("ice", "Ice", N, Snd.Glass, M("ice", 4, rough: .5f, tint: new(1.7f, 1.62f, 1.62f))); Ice = ice.Id; Cube("blue_ice", "Blue ice", N, Snd.Glass, M("ice_blue", 2, rough: .5f));
         Cube("dry_ground", "Cracked earth", N, Snd.Dirt, M("dry_ground", 2)); Farmland = Cube("farmland", "Farmland", N, Snd.Dirt, dirt, M("farmland", 2)).Id;
         Bedrock = Cube("bedrock", "Bedrock", E, Snd.Stone, M("basalt", 2, tint: new(.5f, .5f, .55f))).Id;
         var st = new List<BlockDef> { All[Stone] };
@@ -142,6 +142,7 @@ public static class Blocks
         Wheat = Add("wheat", "Wheat", N, Shape.Crop, BF.NeedsFloor | BF.Sway | BF.Tick | BF.Replace, Snd.Grass, 0).Id; All[Wheat].Leaf = Leaf("wheat"); var ly = Add("lily", "Lily pad", N, Shape.Lily, BF.NeedsFloor, Snd.Leaves, 0); ly.Leaf = Leaf("leaves_jungle");
         SnowLayer = Add("snow_layer", "Snow layer", N, Shape.Snow, BF.NeedsFloor | BF.Replace, Snd.Snow, M("snow", 4)).Id;
         Sticky = Add("sticky_piston", "Sticky piston", X, Shape.Piston, BF.Solid, Snd.Metal, M("cobblestone", 1), M("veneer_oak", 1, tint: new(.52f, .82f, .40f), key: "sticky")).Id; Hopper = Add("hopper", "Hopper", X, Shape.Machine, BF.Solid, Snd.Metal, M("metal_brushed", 1, .7f, tint: new(.34f, .35f, .38f), key: "hopper"), M("smooth", 1, tint: new(.05f, .05f, .06f), key: "machine_dark")).Id;
+        Add("dripstone", "Dripstone", N, Shape.Spike, 0, Snd.Stone, M("stone", 1, tint: new(1.05f, .96f, .84f), key: "dripstone")); foreach (var (k, n, c, r, g, bl) in new[] { ("crystal_blue", "Blue crystal", new Color(.30f, .72f, 1f), 6, 9, 12), ("crystal_violet", "Violet crystal", new Color(.72f, .38f, 1f), 9, 7, 12), ("crystal_amber", "Amber crystal", new Color(1f, .62f, .22f), 13, 9, 5) }) Glow(Add(k, n, L, Shape.Spike, 0, Snd.Glass, M("smooth", 1, emit: 1.1f, tint: c, rough: .3f)), r, g, bl);
         foreach (var (k, n) in Saps) { Plant("sapling_" + k, n + " sapling", "leaves_" + k, .85f, BF.Tick); }
         int from = st.Count; foreach (var (k, n, c) in Paints) S("paint_" + k, n + " wall paint", "smooth", 2, C, tint: c); for (int i = from; i < st.Count; i++) Family(st[i], false, false);
         foreach (var (k, n) in new[] { ("walnut", "Walnut"), ("oak", "Oak"), ("white", "White") }) Add("railing_" + k, n + " railing", W, Shape.Fence, BF.Solid, Snd.Wood, ByKey["planks_" + k].Side); Add("railing_iron", "Iron railing", L, Shape.Fence, BF.Solid, Snd.Metal, ByKey["iron_bars"].Side);
@@ -180,7 +181,7 @@ public static class Blocks
                         static bool Shut(ushort q) => Opaque(q) || Sh(q) == Shape.Pane; if (d.Bottom != d.Side && (m == 5 || m == 10) && Shut(nb[2]) && Shut(nb[3])) { int c = d.Bottom; // a window gets a painted casing over the cut wall, a sash and glazing bars
                             for (int i = k; i < n; i++) o[i].Mat = c; bool e0, e1; if (m == 5) { e0 = Opaque(nb[FacingToFace[2]]); e1 = Opaque(nb[FacingToFace[0]]); o[n++] = new(7, 7.5f, 0, 9, 8.5f, 16, c); o[n++] = new(6.8f, 0, 7.5f, 9.2f, 16, 8.5f, c); if (e0) o[n++] = new(6.4f, 0, .5f, 9.6f, 16, 1.9f, c); else o[n++] = new(6.4f, 0, 0, 9.6f, 16, .7f, c); if (e1) o[n++] = new(6.4f, 0, 14.1f, 9.6f, 16, 15.5f, c); else o[n++] = new(6.4f, 0, 15.3f, 9.6f, 16, 16, c); }
                             else { e0 = Opaque(nb[FacingToFace[1]]); e1 = Opaque(nb[FacingToFace[3]]); o[n++] = new(0, 7.5f, 7, 16, 8.5f, 9, c); o[n++] = new(7.5f, 0, 6.8f, 8.5f, 16, 9.2f, c); if (e0) o[n++] = new(.5f, 0, 6.4f, 1.9f, 16, 9.6f, c); else o[n++] = new(0, 0, 6.4f, .7f, 16, 9.6f, c); if (e1) o[n++] = new(14.1f, 0, 6.4f, 15.5f, 16, 9.6f, c); else o[n++] = new(15.3f, 0, 6.4f, 16, 16, 9.6f, c); }
-                            if (Opaque(nb[2])) o[n++] = new(0, 15.5f, 0, 16, 16, 16, c); if (Opaque(nb[3])) o[n++] = new(0, 0, 0, 16, .7f, 16, c); if (m == 5) { if (Opaque(nb[FacingToFace[0]])) o[n++] = new(0, 0, 15.5f, 16, 16, 16, c); if (Opaque(nb[FacingToFace[2]])) o[n++] = new(0, 0, 0, 16, 16, .5f, c); } else { if (Opaque(nb[FacingToFace[1]])) o[n++] = new(0, 0, 0, .5f, 16, 16, c); if (Opaque(nb[FacingToFace[3]])) o[n++] = new(15.5f, 0, 0, 16, 16, 16, c); } } }
+                            float lo = s == 1 + 3 || s == 1 + 0 ? 0 : s is 2 or 3 ? 6 : 3, hi = s == 1 + 3 || s == 1 + 0 ? 10 : s is 2 or 3 ? 16 : 13; if (m == 5) { if (Opaque(nb[2])) o[n++] = new(lo, 15.5f, 0, hi, 16, 16, c); if (Opaque(nb[3])) o[n++] = new(lo, 0, 0, hi, .7f, 16, c); if (e1) o[n++] = new(lo, 0, 15.5f, hi, 16, 16, c); if (e0) o[n++] = new(lo, 0, 0, hi, 16, .5f, c); } else { if (Opaque(nb[2])) o[n++] = new(0, 15.5f, lo, 16, 16, hi, c); if (Opaque(nb[3])) o[n++] = new(0, 0, lo, 16, .7f, hi, c); if (e0) o[n++] = new(0, 0, lo, .5f, 16, hi, c); if (e1) o[n++] = new(15.5f, 0, lo, 16, 16, hi, c); } } }
                     return n; }
             case Shape.Gate: { bool open = (s & 4) != 0; o[n++] = new(0, 4, 7, 2, 16, 9); o[n++] = new(14, 4, 7, 16, 16, 9); if (!open) { if (detail) { o[n++] = new(2, 6, 7.4f, 14, 8, 8.6f, d.Side, true); o[n++] = new(2, 12, 7.4f, 14, 14, 8.6f, d.Side, true); o[n++] = new(7, 8, 7.4f, 9, 12, 8.6f); } else o[n++] = new(2, 0, 7, 14, 24, 9); } else if (detail) { o[n++] = new(.4f, 6, 9, 1.6f, 14, 15); o[n++] = new(14.4f, 6, 9, 15.6f, 14, 15); } return Rot(o, n, s & 3); }
             case Shape.Door: { bool open = (s & 4) != 0, top = (s & 8) != 0; int f = s & 3; o[n++] = new(0, 0, 13, 16, 16, 16); if (detail) { // raised panels and a handle
@@ -207,6 +208,7 @@ public static class Blocks
             case Shape.PistonHead: { int f = s & 7; o[n++] = Orient(new(0, 12, 0, 16, 16, 16), f); o[n++] = Orient(new(6, -4, 6, 10, 12, 10, d.Top), f); return n; }
             case Shape.Cross: case Shape.Crop: { float h = Mathf.Min(16, d.PlantH * 14); if (d.Shape == Shape.Crop) h = 3 + s * 1.7f; o[0] = new(3, 0, 3, 13, h, 13); return 1; }
             case Shape.Air: case Shape.Light: case Shape.Water: case Shape.Lava: return 0;
+            case Shape.Spike: o[0] = (s & 1) != 0 ? new(3, 3, 3, 13, 16, 13) : new(3, 0, 3, 13, 13, 13); return 1;
             default: o[0] = new(0, 0, 0, 16, 16, 16); return 1;
         }
         return 0;
