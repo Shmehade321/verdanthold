@@ -108,7 +108,19 @@ Not included: multiplayer, survival, crafting and other dimensions.
 
 ## Build it yourself
 
-`tools\build.ps1` makes `build\game`. It expects Godot 4.8 .NET and the .NET 10 SDK in `.tools`. The large materials and models are not in this repository. `tools\fetch_assets.py` downloads the source files from their makers. It checks the Poly Haven files against their published checksums. The ambientCG files are downloaded over HTTPS without a checksum. The asset steps are described in [Design](docs/DESIGN.md#assets), and making an installer in [Releases](docs/RELEASING.md).
+You need Windows and [PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-windows). Everything else is downloaded into the project folder, about 2.5 GB, and checked against fixed checksums. Nothing is installed.
+
+```powershell
+pwsh tools\setup.ps1
+```
+
+```powershell
+pwsh tools\build.ps1
+```
+
+The game is then in `build\game`. `pwsh tools\test.ps1` runs the automatic checks, the same ones that every pull request has to pass.
+
+The materials and models are not in this repository. `setup.ps1` downloads them finished. How they are made from their sources is described in [Design](docs/DESIGN.md#assets), and how a version reaches players in [Releases](docs/RELEASING.md).
 
 ## Licence
 
