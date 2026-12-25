@@ -2,7 +2,7 @@ using Godot;
 namespace Verdanthold;
 
 public enum Mount { Floor, Wall, Ceiling }
-[Flags] public enum FA { None = 0, Sit = 1, Sleep = 2, Store = 4, Lamp = 8, Music = 16, Screen = 32, Fire = 64, Clock = 128, NoHit = 256, Mirror = 512, Dye = 1024 }
+[Flags] public enum FA { None = 0, Sit = 1, Sleep = 2, Store = 4, Lamp = 8, Music = 16, Screen = 32, Fire = 64, Clock = 128, NoHit = 256, Mirror = 512, Dye = 1024, Text = 2048, Item = 4096, Photo = 8192 }
 public sealed class FurnDef { public string Key, Name, Tab; public Mount Mount; public FA Act; public int Hue; public float Scale = 1, Turn; public Vector3 Size, Light = new(0, .8f, 0); public List<Aabb> Boxes = new(); public float SeatY = .46f; }
 
 public static class FurnDefs
@@ -18,11 +18,12 @@ public static class FurnDefs
         A("Lighting", FA.Lamp | FA.NoHit, Mount.Ceiling, "Chandelier_02:Crystal chandelier:h2:l-.6|lantern_chandelier_01:Lantern chandelier:h2:l-.6|chinese_chandelier:Silk lantern:h1:l-.6|modern_ceiling_lamp_01:Modern pendant:h2:l-.6|hanging_industrial_lamp:Industrial pendant:h2:l-.7|caged_hanging_light:Caged light:h2:l-.5"); A("Lighting", FA.NoHit, Mount.Ceiling, "ceiling_fan:Ceiling fan"); A("Lighting", FA.Lamp | FA.NoHit, Mount.Wall, "street_lamp_02:Wall street lantern:h1:s.6|industrial_wall_lamp:Bulkhead lamp:h2|industrial_wall_sconce:Wall sconce:h1"); A("Lighting", FA.Lamp, Mount.Floor, "desk_lamp_arm_01:Desk lamp:h2:l.5|Lantern_01:Camping lantern:h1:l.3|wooden_lantern_01:Wooden lantern:h1:l.3|vintage_oil_lamp:Oil lamp:h4:l.3|street_lamp_01:Street lamp:h1:l3.4");
         A("Decoration", FA.Clock, Mount.Floor, "vintage_grandfather_clock_01:Grandfather clock|mantel_clock_01:Mantel clock"); A("Decoration", FA.Clock | FA.NoHit, Mount.Wall, "wall_clock:Wall clock|vintage_telephone_wall_clock:Telephone clock"); A("Decoration", FA.NoHit, Mount.Wall, "ornate_mirror_01:Ornate mirror|fancy_picture_frame_01:Gilded painting|hanging_picture_frame_02:Framed photo|dartboard:Dartboard");
         A("Decoration", FA.None, Mount.Floor, "standing_picture_frame_01:Standing photo|chinese_screen_panels:Folding screen|standing_chalkboard_01:Chalkboard|potted_plant_04:Potted plant:s1.6|planter_box_01:Planter box|planter_box_02:Long planter|antique_ceramic_vase_01:Antique vase|ceramic_vase_01:Ceramic vase|ceramic_vase_03:Tall vase|brass_vase_02:Brass vase|marble_bust_01:Marble bust|horse_statue_01:Horse statue|gothic_statue:Gothic statue|concrete_cat_statue:Cat statue|garden_gnome:Garden gnome|chess_set:Chess set|throw_pillows_01:Cushions|wooden_ladder:Step ladder"); A("Decoration", FA.Music, Mount.Floor, "Ukulele_01:Ukulele");
+        Crafts.Define(A);
         A("Hidden", FA.Store, Mount.Floor, "gift_none:None"); All.RemoveAt(All.Count - 1); ByKey.Remove("gift_none");
     }
     public static string IndexPath => "res://assets/models/index.json"; public static bool Ready;
     public static void LoadIndex()
     {
-        if (Ready) return; using var f = FileAccess.Open(IndexPath, FileAccess.ModeFlags.Read); if (f == null) { GD.PrintErr("No furniture index"); return; } var j = Json.ParseString(f.GetAsText()).AsGodotDictionary(); foreach (var (k, v) in j) if (ByKey.TryGetValue(k.AsString(), out var d)) { var a = v.AsGodotArray(); d.Size = new(a[0].AsSingle(), a[1].AsSingle(), a[2].AsSingle()); for (int i = 3; i + 5 < a.Count; i += 6) d.Boxes.Add(new Aabb(new(a[i].AsSingle(), a[i + 1].AsSingle(), a[i + 2].AsSingle()), new(a[i + 3].AsSingle(), a[i + 4].AsSingle(), a[i + 5].AsSingle()))); } All.RemoveAll(d => d.Size == Vector3.Zero); Ready = true;
+        if (Ready) return; using var f = FileAccess.Open(IndexPath, FileAccess.ModeFlags.Read); if (f == null) { GD.PrintErr("No furniture index"); return; } var j = Json.ParseString(f.GetAsText()).AsGodotDictionary(); foreach (var (k, v) in j) if (ByKey.TryGetValue(k.AsString(), out var d)) { var a = v.AsGodotArray(); d.Size = new(a[0].AsSingle(), a[1].AsSingle(), a[2].AsSingle()); for (int i = 3; i + 5 < a.Count; i += 6) d.Boxes.Add(new Aabb(new(a[i].AsSingle(), a[i + 1].AsSingle(), a[i + 2].AsSingle()), new(a[i + 3].AsSingle(), a[i + 4].AsSingle(), a[i + 5].AsSingle()))); } Crafts.Sizes(); All.RemoveAll(d => d.Size == Vector3.Zero); Ready = true;
     }
 }

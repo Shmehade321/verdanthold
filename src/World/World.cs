@@ -9,7 +9,7 @@ public sealed partial class World : IDisposable
     readonly ConcurrentQueue<MeshResult> done = new(); readonly ConcurrentQueue<Column> ready = new(); readonly ConcurrentQueue<(Column, int)> lit = new(); int genBusy, lightBusy, meshBusy; public int MeshBusy => meshBusy;
     public int Radius { get; private set; } = 8; (int dx, int dz)[] order; public Vector3 Cam; int ccx = int.MaxValue, ccz; public event Action<Column> ColumnReady, ColumnGone; public event Action<Vector3I, ushort, ushort> Changed;
     public static long Key(int x, int z) => (long)x << 32 | (uint)z;
-    public World(WorldGen g, SaveGame save, Node3D host) { Gen = g; Save = save; View = new ChunkView(host, this); SetRadius(8); }
+    public World(WorldGen g, SaveGame save, Node3D host) { Gen = g; Save = save; if (save != null) save.Found = LoadedSensors.Add; View = new ChunkView(host, this); SetRadius(8); }
     public void SetRadius(int r) { Radius = r; var l = new List<(int, int)>(); int R = r + 3; for (int z = -R; z <= R; z++) for (int x = -R; x <= R; x++) if (x * x + z * z <= R * R + 1) l.Add((x, z)); l.Sort((a, b) => (a.Item1 * a.Item1 + a.Item2 * a.Item2).CompareTo(b.Item1 * b.Item1 + b.Item2 * b.Item2)); order = l.ToArray(); ccx = int.MaxValue; }
     public Column Col(int cx, int cz) => Cols.TryGetValue(Key(cx, cz), out var c) ? c : null;
     Column lastCol;
@@ -31,7 +31,7 @@ public sealed partial class World : IDisposable
         if ((uint)y >= 256) return false; var c = ColAt(x, z); if (c == null || c.State < 4) return false; ushort was = c.Get(x, y, z); if (was == b) return false; c.Set(x, y, z, b); c.Modified = true; int s = y >> 5, lx = x & 31, ly = y & 31, lz = z & 31;
         for (int dy = ly == 0 ? -1 : 0; dy <= (ly == 31 ? 1 : 0); dy++) for (int dz = lz == 0 ? -1 : 0; dz <= (lz == 31 ? 1 : 0); dz++) for (int dx = lx == 0 ? -1 : 0; dx <= (lx == 31 ? 1 : 0); dx++) if ((uint)(s + dy) < 8) dirtySec.Add((c.X + dx, s + dy, c.Z + dz));
         if (LightClass(was) != LightClass(b) || Blocks.EmitOf(was) != Blocks.EmitOf(b) || was >> 4 == Blocks.LightAir || b >> 4 == Blocks.LightAir) for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) { if (dx < 0 && lx > 15 || dx > 0 && lx < 16 || dz < 0 && lz > 15 || dz > 0 && lz < 16) continue; dirtyLight.Add((c.X + dx, c.Z + dz)); }
-        Changed?.Invoke(new(x, y, z), was, b); if (notify) Notify(x, y, z); return true;
+        Changed?.Invoke(new(x, y, z), was, b); Watch(new(x, y, z), was, b); if (notify) Notify(x, y, z); return true;
     }
     public bool Set(Vector3I p, ushort b, bool notify = true) => Set(p.X, p.Y, p.Z, b, notify);
     void FlushEdits()

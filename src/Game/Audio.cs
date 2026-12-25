@@ -14,6 +14,7 @@ public sealed partial class Audio : Node
     }
     public void Volumes() { void B(string n, float v) { int i = AudioServer.GetBusIndex(n); if (i >= 0) { AudioServer.SetBusVolumeDb(i, Mathf.LinearToDb(Math.Max(.0001f, v * v))); AudioServer.SetBusMute(i, v < .005f); } } B("Master", Mute ? 0 : Settings.D.Master); B("Music", Settings.D.Music); B("Ambient", Settings.D.Ambient); }
     public int Missing; public void Play(string k, Vector3 pos, float vol = 1, float pitch = 1) { if (!set.TryGetValue(k, out var l)) { Missing++; return; } var p = pool[n3++ % pool.Count]; p.Stream = l[r.Next(l.Count)]; p.Position = pos; p.VolumeDb = Mathf.LinearToDb(vol); p.PitchScale = pitch * (.93f + r.NextSingle() * .14f); p.Play(); }
+    public void Note(string k, Vector3 pos, float pitch) { if (!set.TryGetValue(k, out var l)) { Missing++; return; } var p = pool[n3++ % pool.Count]; p.Stream = l[0]; p.Position = pos; p.VolumeDb = 2; p.PitchScale = pitch; p.Play(); }
     public void Ui(string k = "ui", float vol = .5f) { if (!set.TryGetValue(k, out var l)) { Missing++; return; } var p = flat[n2++ % flat.Count]; p.Stream = l[r.Next(l.Count)]; p.VolumeDb = Mathf.LinearToDb(vol); p.PitchScale = .97f + r.NextSingle() * .06f; p.Play(); }
     static string Name(ushort b) { var d = Blocks.All[b >> 4]; return d.Sound.ToString().ToLowerInvariant(); }
     public void PlayBlock(ushort b, Vector3 pos, float vol, bool brk = false) => Play((brk ? "break_" : "place_") + Name(b), pos + Vector3.One * .5f, vol);

@@ -11,18 +11,18 @@ public sealed partial class World
     void TouchWire(Vector3I p) { if (Get(p) >> 4 == Blocks.Wire) Sched(p, 1); }
     void Touch(Vector3I p)
     {
-        ushort b = Get(p); if (b == 0) return; int id = b >> 4; var s = Blocks.Shapes[id]; if (s == Shape.Water) Sched(p, 4); else if (s == Shape.Lava) Sched(p, 12); else if (Blocks.Has(b, BF.Falls)) Sched(p, 2); else if (s is Shape.Wire or Shape.Repeater or Shape.Door or Shape.Gate or Shape.Trapdoor or Shape.Piston || id == Blocks.LampSw || id == Blocks.Tnt || id == Blocks.TorchPow) Sched(p, s == Shape.Repeater ? ((b & 8) != 0 ? 8 : 2) : id == Blocks.TorchPow ? 2 : 1); else if (s == Shape.Button && (b & 8) != 0) Sched(p, 20); else if (s == Shape.Plate && (b & 1) != 0) Sched(p, 12);
+        ushort b = Get(p); if (b == 0) return; int id = b >> 4; var s = Blocks.Shapes[id]; if (s == Shape.Water) Sched(p, 4); else if (s == Shape.Lava) Sched(p, 12); else if (Blocks.Has(b, BF.Falls)) Sched(p, 2); else if (s is Shape.Wire or Shape.Repeater or Shape.Door or Shape.Gate or Shape.Trapdoor or Shape.Piston || id == Blocks.LampSw || id == Blocks.Tnt || id == Blocks.TorchPow || id == Blocks.Note || id == Blocks.Dispenser || id == Blocks.RailPower || id == Blocks.Observer && (b & 8) != 0 || id == Blocks.RailDetect && (b & 8) != 0) Sched(p, id == Blocks.Comparator || id == Blocks.Observer ? 2 : id == Blocks.RailDetect ? 8 : s == Shape.Repeater ? ((b & 8) != 0 ? 8 : 2) : id == Blocks.TorchPow ? 2 : 1); else if (s == Shape.Button && (b & 8) != 0) Sched(p, 20); else if (s == Shape.Plate && (b & 1) != 0) Sched(p, 12);
         if (!Supported(p, b)) { G?.Fx.Break(p, b, this); Set(p, 0); }
     }
     public bool Supported(Vector3I p, ushort b)
     {
-        var s = Blocks.Sh(b); int st = b & 15; bool Sol(Vector3I q) { ushort o = Get(q); return Blocks.Opaque(o) || Blocks.Sh(o) is Shape.Slab or Shape.Stairs or Shape.Wall or Shape.Fence or Shape.Column or Shape.Leaves or Shape.Beam or Shape.Panel || Blocks.Has(o, BF.Glass); }
+        var s = Blocks.Sh(b); int st = b & 15; bool Sol(Vector3I q) { ushort o = Get(q); return Blocks.Opaque(o) || Blocks.Sh(o) is Shape.Slab or Shape.Stairs or Shape.Wall or Shape.Fence or Shape.Column or Shape.Leaves or Shape.Beam or Shape.Panel or Shape.Machine or Shape.Sensor || Blocks.Has(o, BF.Glass); }
         switch (s) { case Shape.Torch: st &= 7; return st == 0 ? Sol(p + Vector3I.Down) : Sol(p + Blocks.Facing[st - 1]); case Shape.Lever: case Shape.Button: st &= 7; return st == 0 ? Sol(p + Vector3I.Down) : st == 5 ? Sol(p + Vector3I.Up) : Sol(p + Blocks.Facing[st - 1]); case Shape.Ladder: case Shape.Vine: return Sol(p + Blocks.Facing[st & 3]) || Get(p + Vector3I.Up) == b; case Shape.Lily: return Get(p + Vector3I.Down) >> 4 == Blocks.Water; case Shape.Crop: return Get(p + Vector3I.Down) >> 4 == Blocks.Farmland; case Shape.Door: return (st & 8) != 0 ? Blocks.Sh(Get(p + Vector3I.Down)) == Shape.Door : Blocks.Sh(Get(p + Vector3I.Up)) == Shape.Door && Sol(p + Vector3I.Down); }
         return !Blocks.Has(b, BF.NeedsFloor) || Sol(p + Vector3I.Down);
     }
     public void Tick(double dt, Vector3 cam)
     {
-        acc = Math.Min(acc + dt, .15); while (acc >= .05) { acc -= .05; Now++; Step(cam); }
+        acc = Math.Min(acc + dt, .15); while (acc >= .05) { acc -= .05; Now++; Step(cam); if (Now % 20 == 0) Daylight(); }
     }
     void Step(Vector3 cam)
     {
@@ -40,7 +40,7 @@ public sealed partial class World
         ushort b = Get(p); if (b == 0 || !Loaded(p.X, p.Z)) return; int id = b >> 4, st = b & 15; var s = Blocks.Shapes[id];
         if (s is Shape.Water or Shape.Lava) { Fluid(p, b); return; }
         if (Blocks.Has(b, BF.Falls)) { ushort u = Get(p + Vector3I.Down); if (p.Y > 0 && Blocks.Has(u, BF.Replace)) { Set(p, 0); if (G != null) G.Ents.Fall(p, b); else { var q = p; while (q.Y > 1 && Blocks.Has(Get(q + Vector3I.Down), BF.Replace)) q += Vector3I.Down; Set(q, b); } } return; }
-        if (id == Blocks.Wire) { Net(p); return; }
+        if (id == Blocks.Wire) { Net(p); return; } if (id == Blocks.Comparator) { Compare(p, b); return; } if (s == Shape.Machine || id == Blocks.Note) { Machine(p, b); return; } if (id == Blocks.RailPower) { PowerRail(p, b); return; } if (id == Blocks.RailDetect) { DetectRail(p, b); return; }
         if (s == Shape.Button) { if ((st & 8) != 0) { Set(p, (ushort)(b & ~8)); Around(p, b); } return; } if (s == Shape.Plate) { if (G != null && G.Ents.AnyOn(p)) { Sched(p, 6); return; } if (st != 0) { Set(p, (ushort)(b & ~15)); Around(p, b); } return; }
         bool pw = s == Shape.Repeater ? Powers(p + -Blocks.Facing[st & 3], p) : id == Blocks.TorchPow ? Powered(p + ((st & 7) == 0 ? Vector3I.Down : Blocks.Facing[(st & 7) - 1]), p) : Powered(p, null);
         if (s == Shape.Repeater) { if (pw != ((st & 4) != 0)) { Set(p, (ushort)(b ^ 4)); Around(p + Blocks.Facing[st & 3], 0); } return; } if (id == Blocks.TorchPow) { if (pw == ((st & 8) == 0)) Set(p, (ushort)(b ^ 8)); return; }
@@ -60,8 +60,8 @@ public sealed partial class World
     /// <summary>Does the block at a send power into the cell to?</summary>
     bool Powers(Vector3I a, Vector3I to)
     {
-        ushort b = Get(a); int id = b >> 4, st = b & 15; if (id == Blocks.Wire) return st > 0 && a.Y >= to.Y; if (id == Blocks.Lever || id == Blocks.Button) return (st & 8) != 0; if (id == Blocks.PlateStone) return st != 0; if (id == Blocks.TorchPow) return (st & 8) == 0; if (id == Blocks.Repeater) return (st & 4) != 0 && a + Blocks.Facing[st & 3] == to; if (Blocks.All[id].Key == "signal_block") return true;
-        if (Blocks.Opaque(b)) foreach (var d in Blocks.Face) { var q = a + d; if (q == to) continue; ushort o = Get(q); int t = o >> 4, m = o & 7; if ((t == Blocks.Lever || t == Blocks.Button) && (o & 8) != 0 && q + (m == 0 ? Vector3I.Down : m == 5 ? Vector3I.Up : Blocks.Facing[m - 1]) == a) return true; if (t == Blocks.PlateStone && (o & 15) != 0 && d == Vector3I.Up) return true; if (t == Blocks.Repeater && (o & 4) != 0 && q + Blocks.Facing[o & 3] == a) return true; if (t == Blocks.Wire && (o & 15) > 0 && d == Vector3I.Up && Get(to) >> 4 != Blocks.Wire) return true; }
+        ushort b = Get(a); int id = b >> 4, st = b & 15; if (id == Blocks.Wire) return st > 0 && a.Y >= to.Y; if (id == Blocks.Lever || id == Blocks.Button) return (st & 8) != 0; if (id == Blocks.PlateStone) return st != 0; if (id == Blocks.TorchPow) return (st & 8) == 0; if (id == Blocks.Observer) return (st & 8) != 0 && a - Blocks.Face[st & 7] == to; if (id == Blocks.RailDetect) return (st & 8) != 0; if (id == Blocks.Sensor) return (st & 1) != 0; if (id == Blocks.Repeater || id == Blocks.Comparator) return (st & 4) != 0 && a + Blocks.Facing[st & 3] == to; if (Blocks.All[id].Key == "signal_block") return true;
+        if (Blocks.Opaque(b)) foreach (var d in Blocks.Face) { var q = a + d; if (q == to) continue; ushort o = Get(q); int t = o >> 4, m = o & 7; if ((t == Blocks.Lever || t == Blocks.Button) && (o & 8) != 0 && q + (m == 0 ? Vector3I.Down : m == 5 ? Vector3I.Up : Blocks.Facing[m - 1]) == a) return true; if (t == Blocks.PlateStone && (o & 15) != 0 && d == Vector3I.Up) return true; if (t == Blocks.Observer && (o & 8) != 0 && q - Blocks.Face[m & 7] == a) return true; if (t == Blocks.RailDetect && (o & 8) != 0 && d == Vector3I.Up) return true; if ((t == Blocks.Repeater || t == Blocks.Comparator) && (o & 4) != 0 && q + Blocks.Facing[o & 3] == a) return true; if (t == Blocks.Wire && (o & 15) > 0 && d == Vector3I.Up && Get(to) >> 4 != Blocks.Wire) return true; }
         return false;
     }
     bool Powered(Vector3I p, Vector3I? skip) { foreach (var d in Blocks.Face) if (p + d != skip && Powers(p + d, p)) return true; return false; }
@@ -70,14 +70,14 @@ public sealed partial class World
     {
         var net = new Dictionary<Vector3I, int> { [start] = 0 }; var q = new Queue<Vector3I>(); q.Enqueue(start); IEnumerable<Vector3I> Next(Vector3I p) { foreach (var f in Blocks.Facing) { var a = p + f; if (Get(a) >> 4 == Blocks.Wire) yield return a; else if (Blocks.Opaque(Get(a))) { if (!Blocks.Opaque(Get(p + Vector3I.Up)) && Get(a + Vector3I.Up) >> 4 == Blocks.Wire) yield return a + Vector3I.Up; } else if (Get(a + Vector3I.Down) >> 4 == Blocks.Wire) yield return a + Vector3I.Down; } }
         while (q.Count > 0 && net.Count < 3000) { var p = q.Dequeue(); foreach (var a in Next(p)) if (net.TryAdd(a, 0)) q.Enqueue(a); }
-        var pq = new PriorityQueue<Vector3I, int>(); foreach (var p in net.Keys.ToArray()) { bool src = false; foreach (var d in Blocks.Face) { var a = p + d; if (Get(a) >> 4 == Blocks.Wire) continue; if (Powers(a, p)) { src = true; break; } } if (src) { net[p] = 15; pq.Enqueue(p, -15); } }
+        var pq = new PriorityQueue<Vector3I, int>(); foreach (var p in net.Keys.ToArray()) { int src = 0; foreach (var d in Blocks.Face) { var a = p + d; if (Get(a) >> 4 == Blocks.Wire) continue; src = Math.Max(src, Power(a, p)); if (src == 15) break; } if (src > 0) { net[p] = src; pq.Enqueue(p, -src); } }
         while (pq.TryDequeue(out var p, out int v)) { v = -v; if (net[p] != v || v <= 1) continue; foreach (var a in Next(p)) if (net.TryGetValue(a, out int o) && o < v - 1) { net[a] = v - 1; pq.Enqueue(a, -(v - 1)); } }
         var ch = new List<Vector3I>(); foreach (var (p, v) in net) { ushort b = Get(p); if ((b & 15) != v) { Set(p, (ushort)(Blocks.Wire << 4 | v), false); ch.Add(p); } queued.Remove((p, 0)); } foreach (var p in ch) foreach (var d in Blocks.Face) { var a = p + d; if (Get(a) >> 4 != Blocks.Wire) Touch(a); if (d == Vector3I.Down || Blocks.Opaque(Get(a))) foreach (var e in Blocks.Face) if (Get(a + e) >> 4 != Blocks.Wire) Touch(a + e); }
     }
     void Push(Vector3I p, ushort b, bool ext)
     {
-        var d = Blocks.Face[b & 7]; if (ext) { var line = new List<Vector3I>(); var q = p + d; while (!Blocks.Has(Get(q), BF.Replace)) { ushort o = Get(q); if (line.Count >= 10 || o >> 4 == Blocks.Bedrock || o >> 4 == Blocks.PistonHead || Blocks.Sh(o) is Shape.Door or Shape.Piston && (o & 8) != 0 || q.Y is < 1 or > 254) return; line.Add(q); q += d; } for (int i = line.Count - 1; i >= 0; i--) Set(line[i] + d, Get(line[i])); Set(p, (ushort)(b | 8), false); Set(p + d, (ushort)(Blocks.PistonHead << 4 | b & 7)); G?.Ents.Shove(p + d, d); }
-        else { Set(p, (ushort)(b & ~8), false); if (Get(p + d) >> 4 == Blocks.PistonHead) { ushort pull = Get(p + d * 2); if (pull != 0 && !Blocks.Has(pull, BF.Replace) && pull >> 4 != Blocks.Bedrock && Blocks.Sh(pull) is not (Shape.Door or Shape.PistonHead or Shape.Piston)) { Set(p + d * 2, 0); Set(p + d, pull); } else Set(p + d, 0); } }
+        var d = Blocks.Face[b & 7]; if (ext) { var line = new List<Vector3I>(); var q = p + d; while (!Blocks.Has(Get(q), BF.Replace)) { ushort o = Get(q); if (line.Count >= 10 || o >> 4 == Blocks.Bedrock || o >> 4 == Blocks.PistonHead || o >> 4 == Blocks.Dispenser || Blocks.Sh(o) is Shape.Door or Shape.Piston && (o & 8) != 0 || q.Y is < 1 or > 254) return; line.Add(q); q += d; } for (int i = line.Count - 1; i >= 0; i--) Set(line[i] + d, Get(line[i])); Set(p, (ushort)(b | 8), false); Set(p + d, (ushort)(Blocks.PistonHead << 4 | b & 7)); G?.Ents.Shove(p + d, d); }
+        else { Set(p, (ushort)(b & ~8), false); if (Get(p + d) >> 4 == Blocks.PistonHead) { ushort pull = Get(p + d * 2); if (pull != 0 && !Blocks.Has(pull, BF.Replace) && pull >> 4 != Blocks.Bedrock && pull >> 4 != Blocks.Dispenser && Blocks.Sh(pull) is not (Shape.Door or Shape.PistonHead or Shape.Piston)) { Set(p + d * 2, 0); Set(p + d, pull); } else Set(p + d, 0); } }
         G?.Audio.Play("piston", (Vector3)p, .6f);
     }
     // ---- fluids ----

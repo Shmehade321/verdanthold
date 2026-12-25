@@ -43,5 +43,6 @@ public sealed partial class Main : Node3D
     {
         if (game is not { Demo: true }) return; t += dt; if (fadeIn != null) { float a = game.Progress > .95f ? 1 : 0; fadeIn.Color = fadeIn.Color with { A = Mathf.MoveToward(fadeIn.Color.A, 1 - a, (float)dt * .8f) }; if (fadeIn.Color.A <= 0) { fadeIn.QueueFree(); fadeIn = null; } } float an = .55f + (float)t * .012f; var c = orbit + new Vector3(MathF.Sin(an) * 52, 27 + MathF.Sin((float)t * .05f) * 2, MathF.Cos(an) * 52); float gy = game.W.Gen.At((int)c.X, (int)c.Z).H + 7; if (c.Y < gy) c.Y = gy; game.P.Position = c; game.P.Cam.GlobalPosition = c; game.P.Cam.LookAt(orbit + new Vector3(0, 2, -6) + game.P.Cam.GlobalBasis.X * -12); game.P.Yaw = game.P.Cam.Rotation.Y;
     }
+    public override void _ExitTree() => Rig.Stop();
     public override void _Notification(int what) { if (what == NotificationWMCloseRequest) { game?.SaveNow(true); GetTree().Quit(); } }
 }

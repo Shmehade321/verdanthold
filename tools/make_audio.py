@@ -75,6 +75,18 @@ def one(k):
     elif k.startswith("deer"): S(voice(.7, [420, 510, 380], [(800, 260, 1), (1700, 400, .5)], 7, .04, .4, .03, .3, 70), .5)
     elif k.startswith("fox"): y = voice(.2, [720, 980, 640], [(1300, 420, 1), (2600, 600, .7)], 20, .05, .5, .01, .08, 80); S(mix(1.0, (0, y), (.3, y * .9), (.62, y * .8)), .55)
     elif k.startswith("rabbit"): S(voice(.14, [1700, 2100, 1800], [(2400, 700, 1)], 20, .03, .6, .01, .05, 90), .25)
+    elif k.startswith("dog"): v = int(k[-1]); q = lambda s: voice(.15, [330 + v * 40, 520 + v * 40, 260], [(750, 260, 1), (1500, 350, .7), (2700, 500, .3)], 30, .03, .5, .006, .07, s, .25); S(mix(.75 if v == 1 else .3, *([(0, q(61)), (.33, q(64) * 1.1)] if v == 1 else [(0, q(68))])))
+    elif k.startswith("cat"): v = int(k[-1]); S(voice(.62, [520, 760, 730, 480], [(900, 260, 1), (1700, 350, .7), (3100, 500, .3)], 6, .012, .06, .07, .2, 71) if v == 1 else voice(.4, [600, 820, 640], [(1000, 260, 1), (2100, 400, .6)], 7, .012, .05, .05, .15, 74), .6)
+    elif k.startswith("bird"):
+        v = int(k[-1]); notes = [(.0, 3600, 900, .07), (.12, 4200, -1200, .06), (.22, 3300, 1500, .09), (.36, 4600, -700, .05)] if v == 1 else [(i * .075, 5200 - i * 180, 500, .045) for i in range(6)] if v == 2 else [(0, 2900, 250, .16), (.24, 2300, -200, .22)]
+        def c(f, s, d): t = T(d); return np.sin(2 * np.pi * (f * t + s * t * t / d / 2)) * np.sin(np.pi * t / d) ** 1.3
+        S(mix(.75, *[(a, c(f, s, d)) for a, f, s, d in notes]), .4)
+    elif k.startswith("gull"): v = int(k[-1]); S(np.concatenate([voice(d, [900, 1250, 850], [(1400, 350, 1), (2800, 500, .7)], 9, .015, .12, .03, .08, 81 + i) for i, d in enumerate([.42, .3, .26] if v == 1 else [.5])]), .45)
+    elif k == "note_harp": t = T(1.6); S(sum(np.sin(2 * np.pi * 370 * n * t) * np.exp(-t * (2.6 + n * 1.5)) / n ** 1.3 for n in range(1, 8)), .7)
+    elif k == "note_bass": t = T(1.4); S(sum(np.sin(2 * np.pi * 92.5 * n * t) * np.exp(-t * (2.4 + n)) / n for n in range(1, 9)), .8)
+    elif k == "note_bell": S(modes(2.4, [740, 1487, 2220, 3110, 4440], [1.8, 2.6, 3.8, 5, 7], [1, .5, .35, .2, .12]), .6)
+    elif k == "note_drum": t = T(.5); S(np.sin(2 * np.pi * (62 * t + 9 * (1 - np.exp(-t * 22)))) * np.exp(-t * 9) + F(N(.5, 5), "bandpass", [800, 4000]) * np.exp(-t * 90) * .15, .85)
+    elif k == "note_flute": t = T(1.1); S((np.sin(2 * np.pi * 370 * t + .06 * np.sin(2 * np.pi * 5 * t)) + .25 * np.sin(2 * np.pi * 740 * t) + .08 * np.sin(2 * np.pi * 1110 * t) + F(N(1.1, 6), "bandpass", [600, 3000]) * .03) * env(len(t), .05, .35), .55)
     elif k.startswith("villager"): v = int(k[-1]); b = [118, 165, 135][v - 1]; S(np.concatenate([voice(.17, [b, b * 1.15], [(620, 120, 1), (1180, 160, .7), (2600, 300, .25)], 5, .01, .06, .03, .05, 95 + v), voice(.26, [b * 1.2, b * .92], [(400, 100, 1), (900 + 500 * (v % 2), 180, .6), (2500, 300, .2)], 5, .01, .06, .02, .12, 99 + v)]), .5)
     elif k.startswith("loop_"): S(amb(k[5:]), .6)
     elif k.startswith("music") or k.startswith("radio"): S(music(k), .75)
@@ -142,7 +154,7 @@ def music(k):
     ir = st(2.8, 300 + v) * np.exp(-T(2.8) * 2.3)[:, None]; ir = F(ir, "lowpass", 4200); ir /= np.sqrt((ir ** 2).sum(0)); w = np.stack([fftconvolve(x[:, i], ir[:, i])[:len(x)] for i in (0, 1)], 1); y = x + w * .55
     if v > 10: y = F(y, "bandpass", [160, 5200])
     return y * env(len(y), .05, 3)[:, None]
-JOBS = [(m, v, k) for m in ("stone", "grass", "dirt", "sand", "snow", "wood", "glass", "metal", "cloth", "leaves", "water") for k, n in (("step", 4), ("place", 2), ("break", 2)) for v in range(n)] + ["ui", "click", "pop", "open", "close", "piston", "splash", "swim", "hiss", "fuse", "boom", "thunder_1", "thunder_2", "cloth", "cow_1", "cow_2", "sheep_1", "sheep_2", "pig_1", "pig_2", "chicken_1", "chicken_2", "horse_1", "deer_1", "fox_1", "rabbit_1", "villager_1", "villager_2", "villager_3"] + ["loop_" + q for q in ("birds", "wind", "rain", "crickets", "stream", "cave", "fire", "deep")] + [f"music_{i}" for i in range(1, 6)] + ["radio_1", "radio_2"]
+JOBS = [(m, v, k) for m in ("stone", "grass", "dirt", "sand", "snow", "wood", "glass", "metal", "cloth", "leaves", "water") for k, n in (("step", 4), ("place", 2), ("break", 2)) for v in range(n)] + ["dog_1", "dog_2", "cat_1", "cat_2", "bird_1", "bird_2", "bird_3", "gull_1", "gull_2", "note_harp", "note_bass", "note_bell", "note_drum", "note_flute", "ui", "click", "pop", "open", "close", "piston", "splash", "swim", "hiss", "fuse", "boom", "thunder_1", "thunder_2", "cloth", "cow_1", "cow_2", "sheep_1", "sheep_2", "pig_1", "pig_2", "chicken_1", "chicken_2", "horse_1", "deer_1", "fox_1", "rabbit_1", "villager_1", "villager_2", "villager_3"] + ["loop_" + q for q in ("birds", "wind", "rain", "crickets", "stream", "cave", "fire", "deep")] + [f"music_{i}" for i in range(1, 6)] + ["radio_1", "radio_2"]
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True); only = sys.argv[1:]; jobs = [j for j in JOBS if not only or any(o in str(j) for o in only)]
     with ProcessPoolExecutor(8) as ex: list(ex.map(one, jobs, chunksize=1))

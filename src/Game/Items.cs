@@ -9,7 +9,7 @@ public static class Items
 {
     public static readonly List<Item> All = new(); public static readonly Dictionary<string, Item> ByKey = new(); public static readonly string[] Tabs = { "Nature", "Earth", "Building", "Wood", "Floors", "Colour", "Glass & light", "Machines", "Seating", "Tables", "Bedroom & storage", "Kitchen & electronics", "Lighting", "Decoration", "Tools & creatures" };
     static readonly (string k, string n, string f)[] tools = { ("bucket_water", "Water bucket", "pour"), ("bucket_lava", "Lava bucket", "pour"), ("bucket", "Empty bucket", "collect"), ("lighter", "Lighter", "fire tnt ignite"), ("growth", "Growth powder", "bone meal grow tree"), ("hoe", "Garden hoe", "farm till"), ("wand", "Builder's wand", "fill copy paste select"), ("boat", "Rowing boat", "vehicle water"), ("minecart", "Minecart", "vehicle rail"),
-        ("spawn_cow", "Cow", "animal"), ("spawn_sheep", "Sheep", "animal"), ("spawn_pig", "Pig", "animal"), ("spawn_chicken", "Chicken", "animal bird"), ("spawn_horse", "Horse", "animal ride"), ("spawn_deer", "Deer", "animal"), ("spawn_fox", "Fox", "animal"), ("spawn_rabbit", "Rabbit", "animal"), ("spawn_fish", "Fish", "animal water"), ("spawn_villager", "Villager", "person people") };
+        ("spawn_cow", "Cow", "animal"), ("spawn_sheep", "Sheep", "animal"), ("spawn_pig", "Pig", "animal"), ("spawn_chicken", "Chicken", "animal bird"), ("spawn_horse", "Horse", "animal ride"), ("spawn_deer", "Deer", "animal"), ("spawn_fox", "Fox", "animal"), ("spawn_rabbit", "Rabbit", "animal"), ("spawn_dog", "Dog", "animal pet"), ("spawn_cat", "Cat", "animal pet"), ("spawn_robin", "Robin", "animal bird"), ("spawn_bluebird", "Bluebird", "animal bird"), ("spawn_gull", "Seagull", "animal bird"), ("spawn_fish", "Fish", "animal water"), ("spawn_villager", "Villager", "person people") };
     public static void Init()
     {
         if (All.Count > 0) return; FurnDefs.LoadIndex(); foreach (var d in Blocks.All) if (!d.Flags.HasFlag(BF.Hidden) && d.Tab != null) Add(new Item { Key = d.Key, Name = d.Name, Tab = d.Tab, Kind = Kind.Block, Block = d, Find = d.Find });
@@ -25,5 +25,6 @@ public static class Icons
 {
     public const int S = 96, Cols = 32; public static Texture2D Atlas; static readonly Dictionary<string, int> slot = new();
     public static void Load() { using var f = FileAccess.Open("res://assets/icons/icons.json", FileAccess.ModeFlags.Read); if (f == null) return; int n = 0; foreach (var k in Json.ParseString(f.GetAsText()).AsStringArray()) slot[k] = n++; Atlas = GD.Load<Texture2D>("res://assets/icons/icons.res"); }
+    public static Rect2 Region(Item i) => slot.TryGetValue(i.Key, out int s) ? new(s % Cols * S, s / Cols * S, S, S) : new(0, 0, 1, 1);
     public static void Draw(CanvasItem c, Item i, Rect2 r, Color? tint = null) { if (i == null) return; if (Atlas == null || !slot.TryGetValue(i.Key, out int s)) { c.DrawRect(r.Grow(-r.Size.X * .2f), i.Block != null ? Mats.AvgOf(i.Block) : new Color(.6f, .5f, .4f)); return; } c.DrawTextureRectRegion(Atlas, r, new Rect2(s % Cols * S, s / Cols * S, S, S), tint ?? Colors.White); }
 }
