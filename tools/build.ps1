@@ -1,0 +1,20 @@
+# Builds the standalone game into build\game. Needs the engine and SDK that sit in .tools.
+# Usage: powershell -ExecutionPolicy Bypass -File tools\build.ps1
+$ErrorActionPreference = 'Stop'
+$root = Split-Path $PSScriptRoot -Parent
+$tools = Join-Path $root '.tools'
+$godot = Join-Path $tools 'godot\Godot_v4.8-stable_mono_win64\Godot_v4.8-stable_mono_win64_console.exe'
+if (-not (Test-Path $godot)) { throw "Godot 4.8 .NET was not found at $godot" }
+$env:DOTNET_ROOT = Join-Path $tools 'dotnet'
+$env:PATH = "$env:DOTNET_ROOT;$env:PATH"
+$env:NUGET_PACKAGES = Join-Path $tools 'nuget'
+$env:DOTNET_CLI_HOME = Join-Path $tools 'dotnet_home'
+$env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
+$out = Join-Path $root 'build\game'
+New-Item -ItemType Directory -Force $out | Out-Null
+$log = Join-Path $tools 'export.log'
+$before = Get-Date
+& $godot --path $root --headless --export-release Windows (Join-Path $out 'Verdanthold.exe') *> $log
+$pck = Get-Item (Join-Path $out 'Verdanthold.pck') -ErrorAction SilentlyContinue
+if (-not $pck -or $pck.LastWriteTime -lt $before) { Get-Content $log -Tail 20; throw 'The export did not finish. The log above says why.' }
+'{0}  {1:N0} MB' -f $out, ((Get-ChildItem $out -Recurse -File | Measure-Object Length -Sum).Sum / 1MB)

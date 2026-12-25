@@ -17,7 +17,6 @@ public sealed partial class Probe : Node
     public async Task<bool> Until(Func<bool> f, double s) { double t = Time.GetTicksMsec() + s * 1000; while (Time.GetTicksMsec() < t) { if (f()) return true; await Frames(1); } return f(); }
     public void Check(string n, bool v, string info = "") { if (v) ok++; else { bad++; fails.Add(n); } GD.Print($"{(v ? "ok  " : "FAIL")} {n} {info}"); }
     static float[] Nums(string s) => s.Split(',').Select(x => float.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
-    [System.Runtime.InteropServices.DllImport("kernel32")] static extern bool SetProcessWorkingSetSize(nint h, nint a, nint b);
     [System.Runtime.InteropServices.DllImport("kernel32")] static extern nint VirtualQuery(nint a, out Mbi m, nint n); struct Mbi { public nint Base, Alloc; public uint Prot; public ushort Part; public nint Size; public uint State, Protect, Type; }
     void Map() { nint a = 0; var by = new Dictionary<string, (long n, long c)>(); while (VirtualQuery(a, out var m, 48) != 0) { if (m.State == 0x1000) { long mb = (long)m.Size; string k = (m.Type == 0x20000 ? "private" : m.Type == 0x40000 ? "mapped" : "image") + " p" + m.Protect.ToString("x") + (mb < 1 << 20 ? " <1M" : mb < 8 << 20 ? " 1-8M" : mb < 64 << 20 ? " 8-64M" : " >64M"); var o = by.GetValueOrDefault(k); by[k] = (o.n + 1, o.c + mb); } nint nx = m.Base + m.Size; if (nx <= a) break; a = nx; } foreach (var kv in by.OrderByDescending(x => x.Value.c).Take(12)) GD.Print($"MAP {kv.Key}: {kv.Value.n} regions {kv.Value.c >> 20} MB"); }
     void Mem(string a)
@@ -46,7 +45,7 @@ public sealed partial class Probe : Node
             case "sign": { G.Hud.OpenSign(G.Furn.Live.Last(f => (FurnDefs.ByKey[f.Type].Act & FA.Text) != 0)); await Secs(.4); break; }
             case "bp": { var q = Nums(a); int gy = G.W.TopSolid((int)q[0], (int)q[2]); G.Edit.A = new((int)q[0], gy + (int)q[1], (int)q[2]); G.Edit.B = new((int)q[3], gy + (int)q[4], (int)q[5]); G.Edit.Mode = true; G.Edit.Do("copy"); G.Edit.StartPreview(); await Secs(.5); break; }
             case "inv": G.Hud.OpenInventory(); await Frames(3); if (a != "") ((InventoryScreen)G.Hud.Screen).Test(a); await Secs(.4); break; case "pause": G.Hud.OpenPause(); await Frames(2); if (a != "") ((PauseScreen)G.Hud.Screen).OpenSettings(int.Parse(a)); await Secs(.4); break; case "map": G.Hud.OpenMap(); await Until(() => (G.Hud.Screen as MapScreen)?.Done == true, 12); await Secs(.4); break; case "tools": G.Hud.OpenTools(); await Secs(.3); break; case "close": G.Hud.CloseAll(); break;
-            case "bench": await Bench(a); break; case "tests": await Tests(a); break; case "mem": Mem(a); break; case "trim": SetProcessWorkingSetSize(System.Diagnostics.Process.GetCurrentProcess().Handle, -1, -1); break; case "zoo": Zoo(); await Secs(1.5); break; default: GD.PrintErr("unknown step ", c); bad++; break;
+            case "bench": await Bench(a); break; case "tests": await Tests(a); break; case "mem": Mem(a); break; case "trim": Tidy.Run(); break; case "zoo": Zoo(); await Secs(1.5); break; default: GD.PrintErr("unknown step ", c); bad++; break;
         }
     }
     void Zoo()
