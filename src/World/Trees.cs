@@ -19,21 +19,21 @@ public static class Trees
         {
             case "oak": case "beech": case "maple": case "autumn": case "golden":
                 {
-                    h = 5 + r.Next(4); bool big = r.Next(4) == 0; if (big) h += 3; string wood = kind == "oak" ? "oak" : kind == "beech" ? "jungle" : "willow"; var lf = L(kind); Trunk(wood, h); Blob(p, r, x, y + h, z, big ? 3.6f : 2.8f, big ? 2.9f : 2.4f, lf);
-                    int k = big ? 4 : 2 + r.Next(2); double a = r.NextDouble() * 6.28; for (int i = 0; i < k; i++) { a += 6.28 / k + r.NextDouble() * .5; int n = 2 + r.Next(big ? 3 : 2); var (bx, by, bz) = Limb(p, x, y + h - 2 + r.Next(2), z, (float)Math.Cos(a), .45f, (float)Math.Sin(a), n, wood); Blob(p, r, bx, by + 1, bz, 2.5f + (float)r.NextDouble(), 1.9f, lf); }
+                    h = 5 + r.Next(4); bool big = r.Next(4) == 0; if (big) h += 3; string wood = kind == "oak" ? "oak" : kind == "beech" ? "jungle" : "willow"; var lf = L(kind); Trunk(wood, h); Blob(p, r, x, y + h, z, big ? 3.7f : 2.9f, big ? 3.9f : 3.2f, lf);
+                    int k = big ? 4 : 2 + r.Next(2); double a = r.NextDouble() * 6.28; for (int i = 0; i < k; i++) { a += 6.28 / k + r.NextDouble() * .5; int n = 2 + r.Next(big ? 3 : 2); var (bx, by, bz) = Limb(p, x, y + h - 2 + r.Next(2), z, (float)Math.Cos(a), .45f, (float)Math.Sin(a), n, wood); Blob(p, r, bx, by, bz, 2.7f + (float)r.NextDouble(), 2.6f, lf, .2f); }
                     break;
                 }
             case "birch": h = 8 + r.Next(5); Trunk("birch", h); for (int i = 3; i <= h + 1; i++) { float t = (i - 3f) / (h - 2); float rad = 2.3f * MathF.Sin(MathF.PI * Math.Clamp(.18f + t * .78f, 0, 1)) + .4f; Blob(p, r, x, y + i, z, rad, .9f, L("birch"), .5f); } break;
             case "spruce": case "pine":
                 {
                     bool pine = kind == "pine"; h = (pine ? 13 : 10) + r.Next(9); Trunk(kind, h); int start = pine ? h / 2 : 2 + r.Next(2); float w = pine ? 2.6f : 2.2f + h * .11f; ushort lf = L(kind);
-                    for (int i = start; i < h + 2; i++) { float t = (float)(i - start) / (h + 1 - start); float rad = w * (1 - t) * ((i - start) % 3 == 0 ? 1.12f : (i - start) % 3 == 1 ? .82f : .55f) + .3f; int R = (int)rad + 1; for (int dz = -R; dz <= R; dz++) for (int dx = -R; dx <= R; dx++) if (dx * dx + dz * dz <= rad * rad + .4f * r.NextDouble()) p(x + dx, y + i, z + dz, lf, false); }
+                    for (int i = start; i < h + 2; i++) { float t = (float)(i - start) / (h + 1 - start); float rad = w * (1 - t) * ((i - start) % 3 == 0 ? 1.12f : (i - start) % 3 == 1 ? .82f : .55f) + .3f; if (i < h) rad = Math.Max(rad, 1.15f); int R = (int)rad + 1; for (int dz = -R; dz <= R; dz++) for (int dx = -R; dx <= R; dx++) if (dx * dx + dz * dz <= rad * rad + .4f * r.NextDouble()) p(x + dx, y + i, z + dz, lf, false); }
                     p(x, y + h + 1, z, lf, false); break;
                 }
-            case "jungle": h = 14 + r.Next(10); Trunk("jungle", h); Blob(p, r, x, y + h, z, 4.4f, 2.2f, L("jungle")); for (int i = 0; i < 4; i++) { double a = r.NextDouble() * 6.28; int at = h - 3 - r.Next(h / 2); var (bx, by, bz) = Limb(p, x, y + at, z, (float)Math.Cos(a), .4f, (float)Math.Sin(a), 3, "jungle"); Blob(p, r, bx, by + 1, bz, 2.7f, 1.5f, L("jungle")); } break;
+            case "jungle": h = 14 + r.Next(10); Trunk("jungle", h); Blob(p, r, x, y + h, z, 4.6f, 3.1f, L("jungle")); for (int i = 0; i < 4; i++) { double a = r.NextDouble() * 6.28; int at = h - 3 - r.Next(h / 2); var (bx, by, bz) = Limb(p, x, y + at, z, (float)Math.Cos(a), .4f, (float)Math.Sin(a), 3, "jungle"); Blob(p, r, bx, by, bz, 2.8f, 2.2f, L("jungle"), .15f); } break;
             case "willow": h = 6 + r.Next(3); Trunk("willow", h); Blob(p, r, x, y + h, z, 4.2f, 2.2f, L("willow")); for (int i = 0; i < 26; i++) { double a = r.NextDouble() * 6.28; float d = 3 + (float)r.NextDouble() * 1.3f; int lx = x + (int)MathF.Round((float)Math.Cos(a) * d), lz = z + (int)MathF.Round((float)Math.Sin(a) * d), n = 2 + r.Next(4); for (int k = 0; k < n; k++) p(lx, y + h - 1 - k, lz, L("willow"), false); } break;
             case "palm": h = 7 + r.Next(5); Trunk("palm", h); p(x, y + h, z, L("palm"), false); break;
-            case "cherry": { h = 4 + r.Next(2); Trunk("cherry", h); var lf = L("cherry"); double a = r.NextDouble() * 6.28; for (int i = 0; i < 4; i++) { a += 1.57 + r.NextDouble() * .4; var (bx, by, bz) = Limb(p, x, y + h - 2, z, (float)Math.Cos(a), .55f, (float)Math.Sin(a), 3 + r.Next(2), "cherry"); Blob(p, r, bx, by + 1, bz, 3.1f, 1.7f, lf); } Blob(p, r, x, y + h + 2, z, 3.2f, 1.8f, lf); break; }
+            case "cherry": { h = 4 + r.Next(2); Trunk("cherry", h); var lf = L("cherry"); double a = r.NextDouble() * 6.28; for (int i = 0; i < 4; i++) { a += 1.57 + r.NextDouble() * .4; var (bx, by, bz) = Limb(p, x, y + h - 2, z, (float)Math.Cos(a), .55f, (float)Math.Sin(a), 3 + r.Next(2), "cherry"); Blob(p, r, bx, by, bz, 2.9f + (float)r.NextDouble() * .6f, 2.3f, lf, .15f); } Blob(p, r, x, y + h + 2, z, 3.2f, 2.8f, lf); break; }
             case "acacia": { h = 5 + r.Next(3); double a = r.NextDouble() * 6.28; Trunk("oak", h - 2); var (bx, by, bz) = Limb(p, x, y + h - 3, z, (float)Math.Cos(a) * .8f, .8f, (float)Math.Sin(a) * .8f, 4, "oak"); Blob(p, r, bx, by + 1, bz, 4.4f, 1.1f, L("acacia")); var (cx, cy, cz) = Limb(p, x, y + h - 3, z, -(float)Math.Cos(a) * .9f, .5f, -(float)Math.Sin(a) * .9f, 3, "oak"); Blob(p, r, cx, cy + 1, cz, 2.9f, 1.0f, L("acacia")); break; }
             case "bush": Blob(p, r, x, y, z, 1.7f + (float)r.NextDouble() * .8f, 1.4f, L(r.Next(2) == 0 ? "oak" : "beech")); p(x, y, z, T("oak"), true); break;
         }
@@ -70,7 +70,13 @@ public sealed partial class WorldGen
         for (int z = 0; z < 32; z++) for (int x = 0; x < 32; x++)
             {
                 ref var s = ref sites[(z + 1) * 34 + x + 1]; int y = Math.Min(250, (int)s.H + 17); int c = z << 5 | x; while (y > 40 && (buf[y << 10 | c] == 0 || Blocks.Sh(buf[y << 10 | c]) is Shape.Leaves or Shape.Column)) y--; ushort g = buf[y << 10 | c], up = buf[(y + 1) << 10 | c]; if (up != 0) continue; float f = Hash.F(ox + x, oz + z, Seed, 11); int wx = ox + x, wz = oz + z; float k = nd.At(wx / 23f + 7, wz / 23f), k2 = nd.At(wx / 9f, wz / 9f + 30);
-                if (g >> 4 == Blocks.Water) { if (s.B == Biome.Swamp && f < .06f || s.River > 0 && f < .006f) buf[(y + 1) << 10 | c] = B("lily"); if (s.Temp < -.45f) buf[y << 10 | c] = (ushort)(Blocks.Ice << 4); continue; }
+                if (g >> 4 == Blocks.Water) { if (s.B == Biome.Swamp && f < .06f || s.River > 0 && f < .006f) buf[(y + 1) << 10 | c] = B("lily"); if (s.Temp < -.45f) buf[y << 10 | c] = (ushort)(Blocks.Ice << 4);
+                    int fy = y; while (fy > 20 && buf[fy << 10 | c] >> 4 == Blocks.Water) fy--; int dp = y - fy; if (dp >= 4 && Blocks.Seabed(buf[fy << 10 | c] >> 4))
+                    {   // reefs in warm water, boulders anywhere
+                        float reef = nd.At(wx / 37f + 90, wz / 37f), lump = nd.At(wx / 5.5f, wz / 5.5f + 60); if (s.Temp > -.12f && dp < 22 && reef > .12f && lump > .18f) { int n = 1 + (lump > .42f ? 1 : 0) + (lump > .62f ? 1 : 0); for (int i = 0; i < n && i < dp - 2; i++) buf[(fy + 1 + i) << 10 | c] = (ushort)(Blocks.Coral0 + (int)(Hash.U(wx >> 2, wz >> 2, 3) % 3) << 4); }
+                        else if (reef < -.1f && lump > .46f) { int n = 1 + (int)((lump - .46f) * 9); for (int i = 0; i < n && i < dp - 1; i++) buf[(fy + 1 + i) << 10 | c] = B(lump > .6f ? "stone" : "lichen_rock"); }
+                    }
+                    continue; }
                 ushort p = 0; float d = .5f + k * .6f;
                 if (g == bGrass || g == bForest || g == bPodzol || g == bMoss || g == bMud || g == bAutumn) switch (s.B)
                     {

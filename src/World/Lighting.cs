@@ -6,7 +6,8 @@ public sealed class Lighting
     const int W = 64, PAD = 16, L = W * W; [ThreadStatic] static Lighting inst; public static Lighting Inst => inst ??= new();
     readonly byte[] att = new byte[L * 257]; readonly byte[] sky = new byte[L * 257]; readonly byte[] ch = new byte[L * 257]; readonly int[] q = new int[1 << 20]; readonly ushort[] outp = new ushort[32768]; readonly List<(int i, ushort e)> em = new(); readonly byte[][] rgb = { new byte[32 * 32 * 256], new byte[32 * 32 * 256], new byte[32 * 32 * 256] };
     static readonly byte[] attOf = new byte[Blocks.MaxTypes];
-    static Lighting() { for (int i = 0; i < Blocks.All.Count; i++) attOf[i] = Blocks.Flags[i].HasFlag(BF.Opaque) ? (byte)255 : Blocks.Flags[i].HasFlag(BF.Sink) ? (byte)254 : Blocks.Attn[i]; }
+    static Lighting() { for (int i = 0; i < Blocks.All.Count; i++) attOf[i] = Blocks.Flags[i].HasFlag(BF.Opaque) ? (byte)255 : Blocks.Flags[i].HasFlag(BF.Sink) ? (byte)254 : i == Blocks.Water ? SEA : Blocks.Attn[i]; }
+    const byte SEA = 253; // water: daylight sinks through it, losing one level every third block
     static readonly int[] D = { 1, -1, L, -L, W, -W };
     /// <summary>n holds the 3 x 3 columns, centre at 4. Returns a bit per section whose light changed.</summary>
     public int Run(Column[] n)
@@ -27,7 +28,7 @@ public sealed class Lighting
         // sky: straight down first, then spread sideways from the edges of sunlit cells
         int cells = top * L; Array.Clear(sky, 0, cells); int qt = 0, qh = 0;
         Span<short> low = stackalloc short[L];
-        for (int i = 0; i < L; i++) { int y = top - 1; int o = y * L + i; while (y >= 0 && att[o] == 0) { sky[o] = 15; y--; o -= L; } low[i] = (short)(y + 1); if (y >= 0) { byte a = att[o]; if (a < 255) { sky[o] = (byte)(a == 254 ? 15 : 15 - a); if (a != 254) q[qt++] = o; } } }
+        for (int i = 0; i < L; i++) { int y = top - 1; int o = y * L + i; while (y >= 0 && att[o] == 0) { sky[o] = 15; y--; o -= L; } low[i] = (short)(y + 1); if (y >= 0) { byte a = att[o]; if (a < 255) { sky[o] = (byte)(a == 254 ? 15 : a == SEA ? 14 : 15 - a); if (a != 254) q[qt++] = o; } } }
         for (int z = 0; z < W; z++) for (int x = 0; x < W; x++) { int i = z * W + x; int l = low[i]; int m = l; if (x > 0) m = Math.Max(m, low[i - 1]); if (x < W - 1) m = Math.Max(m, low[i + 1]); if (z > 0) m = Math.Max(m, low[i - W]); if (z < W - 1) m = Math.Max(m, low[i + W]); for (int y = l; y < m; y++) q[qt++] = y * L + i; }
         Flood(sky, qh, qt, top);
         bool any = em.Count > 0; if (any) for (int c = 0; c < 3; c++)
@@ -53,7 +54,7 @@ public sealed class Lighting
             int i = q[qh]; qh = (qh + 1) & mask; int v = l[i]; if (v <= 1 || att[i] == 254) continue; int x = i & 63, z = i >> 6 & 63;
             for (int d = 0; d < 6; d++)
             {
-                if (d == 0 && x == 63 || d == 1 && x == 0 || d == 4 && z == 63 || d == 5 && z == 0) continue; int j = i + D[d]; if ((uint)j >= (uint)maxI) continue; int a = att[j]; if (a == 255) continue; int nv = v - 1 - (a == 254 ? 0 : a); if (nv > l[j]) { l[j] = (byte)nv; q[qt] = j; qt = (qt + 1) & mask; }
+                if (d == 0 && x == 63 || d == 1 && x == 0 || d == 4 && z == 63 || d == 5 && z == 0) continue; int j = i + D[d]; if ((uint)j >= (uint)maxI) continue; int a = att[j]; if (a == 255) continue; int nv = v - 1 - (a == 254 ? 0 : a == SEA ? (d == 3 && (j >> 12) % 3 != 0 ? -1 : 0) : a); if (nv > l[j]) { l[j] = (byte)nv; q[qt] = j; qt = (qt + 1) & mask; }
             }
         }
     }

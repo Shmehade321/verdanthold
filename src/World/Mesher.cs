@@ -135,7 +135,7 @@ public sealed class Mesher
         for (int y = 0; y < 32; y++) for (int z = 0; z < 32; z++) for (int x = 0; x < 32; x++)
                 {
                     int i = (y + 1) * PP + (z + 1) * P + x + 1; ushort q = b[i]; if (q == 0) continue; int id = q >> 4; var sh = Blocks.Shapes[id];
-                    if (sh == Shape.Cube && (Blocks.Flags[id] & BF.Opaque) != 0 || sh == Shape.Log) { if (Fancy && Mats.Plants > 0 && lod == 0 && (id == Blocks.Grass) && b[i + PP] == 0) Fuzz(x, y, z, i, wx0 + x, wz0 + z); continue; }
+                    if (sh == Shape.Cube && (Blocks.Flags[id] & BF.Opaque) != 0 || sh == Shape.Log) { if (Fancy && Mats.Plants > 0 && lod == 0 && (id == Blocks.Grass) && b[i + PP] == 0) Fuzz(x, y, z, i, wx0 + x, wz0 + z); else if (lod < 2 && b[i + PP] >> 4 == Blocks.Water && Blocks.Seabed(id)) SeaLife(col, x, y, z, i, id, wx0 + x, wy0 + y, wz0 + z); continue; }
                     if (sh is Shape.Light or Shape.Air) continue; var d = Blocks.All[id];
                     switch (sh)
                     {
@@ -211,6 +211,15 @@ public sealed class Mesher
         {   // stratified upright cards, so the turf reads as a mat of blades and not as scattered strokes
             uint g = Hash.U(wx, wz, k, 33); float px = x + ((k & 1) + (g & 255) / 255f) * .5f, pz = z + ((k >> 1) + (g >> 8 & 255) / 255f) * .5f, a = (g >> 16 & 255) * .0123f, hh = .20f + (g >> 24) * .0007f; var u = new Vector3(MathF.Cos(a), 0, MathF.Sin(a)) * .5f; var c = new Vector3(px, y + .97f, pz); var v = new Vector3(u.Z * .10f, hh * 1.7f, -u.X * .10f); Card(fz, c - u, c + u, c + u + v, c - u + v, (g & 15) == 0 ? gSeed : gShort, new(0, 1, 0), ti, 238, li, 0, .3f);
         }
+    }
+    /// <summary>Kelp, seagrass and coral that grow by themselves on a natural sea floor. They are drawn, not stored, so they never get in the way of building.</summary>
+    void SeaLife(Column col, int x, int y, int z, int i, int id, int wx, int wy, int wz)
+    {
+        uint h = Hash.U(wx, wz, 77); uint li = Avg(i + PP); int deep = 1; while (deep < 24 && wy + 1 + deep < 256 && col.Get(x, wy + 1 + deep, z) >> 4 == Blocks.Water) deep++; float px = x + .3f + (h & 31) / 80f, pz = z + .3f + (h >> 5 & 31) / 80f, a0 = (h >> 10 & 63) * .1f;
+        void Up(Buf t, float y0, float w, float hh, int tex, int n, float lo, float hi, int shade) { for (int k = 0; k < n; k++) { float a = a0 + k * MathF.PI / n; var u = new Vector3(MathF.Cos(a), 0, MathF.Sin(a)) * w; var c = new Vector3(px, y + y0, pz); var v = new Vector3(0, hh, 0); Card(t, c - u, c + u, c + u + v, c - u + v, tex, new(u.Z * .3f, 1, -u.X * .3f), 24, shade, li, lo, hi); } }
+        if (id >= Blocks.Coral0 && id <= Blocks.Coral1) { float s = .55f + (h >> 16 & 15) * .035f; int k = (h >> 21 & 3) == 0 ? (int)(h >> 23 & 1) + id - Blocks.Coral0 + 1 : id - Blocks.Coral0; Up(lv, .94f, s, s * 1.8f, (k % 3) switch { 0 => Blocks.SeaFan, 1 => Blocks.SeaHorn, _ => Blocks.SeaTube }, 2, 0, .04f, 250); return; }
+        float patch = Hash.F(wx >> 3, wz >> 3, 5) * .5f + Hash.F((wx + 4) >> 3, (wz + 4) >> 3, 6) * .5f, f = (h >> 16 & 1023) / 1023f; if (deep >= 5 && patch > .56f && f < .17f) { int n = Math.Min(deep - 2, 4 + (int)(h >> 26 & 15)); for (int k = 0; k < n; k++) Up(lv, .96f + k, .5f, k == n - 1 ? .75f : 1f, Blocks.SeaKelp, 2, k == 0 ? 0 : .22f, .22f, 255 - k * 0); return; }
+        if (deep >= 2 && f > .52f - (.6f - patch) * .5f) Up(fz, .97f, .5f, .45f + (h >> 26 & 15) * .035f, Blocks.SeaGrass, 2, 0, .30f, 240);
     }
     static float Lvl(ushort q) { int s = q & 15; return s >= 8 ? 1f : (8 - s) / 9f; }
     void WaterCell(Buf t, int x, int y, int z, int i, BlockDef d, int mat)

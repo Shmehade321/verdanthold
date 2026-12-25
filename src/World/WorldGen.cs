@@ -34,10 +34,10 @@ public sealed partial class WorldGen
     }
     Biome Pick(ref Site s, float c, int x, int z)
     {
-        float t = s.Temp, h = s.Hum; if (s.H < SEA - 1.5f) return Biome.Ocean; if (s.H < SEA + 2.2f && c < .10f && t > -.45f) return Biome.Beach; if (s.H > 118 && s.Mount > .25f) return Biome.Mountain;
-        if (t < -.42f) return h > .02f ? Biome.SnowTaiga : Biome.Tundra; if (t < -.14f) return h > -.12f ? Biome.Taiga : (h < -.35f ? Biome.Tundra : Biome.Maple);
+        float t = s.Temp, h = s.Hum; if (s.H < SEA - 1.5f) return Biome.Ocean; if (s.H < SEA + 2.2f && c < .10f && t > -.30f) return Biome.Beach; if (s.H > 118 && s.Mount > .25f) return Biome.Mountain;
+        if (t < -.42f) return h > .02f ? Biome.SnowTaiga : Biome.Tundra; if (t < -.14f) return h > -.30f || t < -.28f ? Biome.Taiga : Biome.Maple;
         if (t > .42f) return h < -.42f ? Biome.Badlands : h < -.1f ? Biome.Desert : h < .16f ? Biome.Savanna : Biome.Jungle;
-        if (h > .42f && s.H < 74) return Biome.Swamp; if (h > .10f) return t > .18f ? Biome.Forest : t > -.02f ? Biome.Birch : Biome.Maple; if (h > -.08f) return t > .12f ? Biome.Meadow : Biome.Forest; if (h < -.36f && t < .2f) return Biome.Cherry; return Biome.Plains;
+        if (h > .42f && s.H < 74) return Biome.Swamp; if (h > .10f) return t > .18f ? Biome.Forest : t > -.02f ? Biome.Birch : Biome.Maple; if (h > -.08f) return t > .12f ? Biome.Meadow : Biome.Forest; if (h < -.36f && t is < .24f and > .0f) return Biome.Cherry; return Biome.Plains;
     }
     void FindSpawn()
     {

@@ -18,7 +18,7 @@ public sealed partial class Ents : Node3D
     {
         var k = kind == "villager" ? "villager" + r.Next(7) : kind; var m = new Mob { Kind = k, Pos = p, Home = p, Yaw = r.NextSingle() * 6.28f, Placed = placed, Seed = r.NextSingle() * 20, Voice = 4 + r.NextSingle() * 20 };
         if (k == "fish") { var mesh = G.Furn.Get("BarramundiFish", true); if (mesh == null) return null; m.Fish = new MeshInstance3D { Mesh = mesh, Scale = Vector3.One * (.7f + r.NextSingle() * .7f) }; AddChild(m.Fish); m.Fish.Position = p; Mobs.Add(m); return m; }
-        m.R = Rig.Get(k); m.Node = new Puppet(m.R, m.Seed) { Position = p, Scale = Vector3.One * (.92f + r.NextSingle() * .16f) }; AddChild(m.Node); if (k == "sheep" && r.Next(5) == 0) m.Node.Dye(new(.38f, .30f, .25f)); m.Node.Light(Furniture.LightAt(W, p + Vector3.Up * .5f)); Mobs.Add(m); return m;
+        if (!placed && !Rig.Ready(k)) return null; m.R = Rig.Get(k); m.Node = new Puppet(m.R, m.Seed) { Position = p, Scale = Vector3.One * (.92f + r.NextSingle() * .16f) }; AddChild(m.Node); if (k == "sheep" && r.Next(5) == 0) m.Node.Dye(new(.38f, .30f, .25f)); m.Node.Light(Furniture.LightAt(W, p + Vector3.Up * .5f)); Mobs.Add(m); return m;
     }
     public void Remove(Mob m) { m.Node?.QueueFree(); m.Fish?.QueueFree(); Mobs.Remove(m); }
     public void Clear() { foreach (var m in Mobs.ToArray()) Remove(m); }

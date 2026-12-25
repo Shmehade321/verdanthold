@@ -1,0 +1,16 @@
+Verdanthold uses these works by others.
+
+ENGINE
+Godot Engine 4.8, MIT licence. Copyright (c) 2014-present Godot Engine contributors, (c) 2007-2014 Juan Linietsky, Ariel Manzur. https://godotengine.org/license
+.NET runtime, MIT licence. Copyright (c) .NET Foundation and contributors. https://github.com/dotnet/runtime
+
+MATERIALS, FURNITURE AND PLANTS
+Poly Haven, CC0. Block materials, furniture and plant scans. https://polyhaven.com/license
+ambientCG, CC0. Leaves, ice, metal, lava and wood end materials. https://docs.ambientcg.com/license/
+Barramundi Fish by Microsoft, from the Khronos glTF sample assets, CC0. https://github.com/KhronosGroup/glTF-Sample-Assets
+
+FONTS
+Barlow and Barlow Condensed by The Barlow Project Authors, SIL Open Font License 1.1. https://github.com/jpt/barlow
+
+Sounds and music were made for this game by tools/make_audio.py.
+Verdanthold is not affiliated with Mojang or Microsoft and contains none of their assets.

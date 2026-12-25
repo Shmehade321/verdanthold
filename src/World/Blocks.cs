@@ -48,7 +48,7 @@ public static class Blocks
     static BlockDef Glow(BlockDef d, int r, int g, int b) { d.R = (byte)r; d.G = (byte)g; d.B = (byte)b; Emit[d.Id] = (ushort)(r << 8 | g << 4 | b); return d; }
     static BlockDef At(BlockDef d, int a) { d.Attn = a; Attn[d.Id] = (byte)a; return d; }
     static int Leaf(string t) { int i = LeafTex.IndexOf(t); if (i < 0) { i = LeafTex.Count; LeafTex.Add(t); } return i; }
-    static int Bark(string b, float sc) { float k = b switch { "bark_oak" => 2.1f, "bark_willow" => 2.3f, "bark_cherry" => 1.6f, "bark_pine" => 1.35f, _ => 1 }; return M(b, sc, tint: new(k, k * .97f, k * .92f)); }
+    static int Bark(string b, float sc) { float k = b switch { "bark_oak" => 3.0f, "bark_willow" => 3.6f, "bark_cherry" => 2.0f, "bark_pine" => 1.35f, _ => 1 }; return M(b, sc, tint: new(k, k * .97f, k * .92f)); }
     static BlockDef Plant(string key, string name, string tex, float h, BF extra = 0, string tab = "Nature") { var d = Add(key, name, tab, Shape.Cross, BF.Replace | BF.NeedsFloor | BF.Sway | extra, Snd.Grass, 0); d.Leaf = Leaf(tex); d.PlantH = h; if (!extra.HasFlag(BF.Replace)) { } return d; }
     static void Family(BlockDef b, bool wood = false, bool wall = true)
     {
@@ -61,7 +61,7 @@ public static class Blocks
         ("white","White",new(.93f,.93f,.92f)),("light_grey","Light grey",new(.62f,.63f,.63f)),("grey","Grey",new(.27f,.29f,.31f)),("black","Black",new(.055f,.055f,.065f)),("brown","Brown",new(.30f,.17f,.09f)),("red","Red",new(.60f,.06f,.05f)),("orange","Orange",new(.88f,.33f,.04f)),("yellow","Yellow",new(.92f,.66f,.08f)),
         ("lime","Lime",new(.38f,.62f,.07f)),("green","Green",new(.13f,.30f,.09f)),("teal","Teal",new(.05f,.36f,.36f)),("cyan","Cyan",new(.08f,.52f,.66f)),("blue","Blue",new(.08f,.16f,.52f)),("purple","Purple",new(.30f,.10f,.46f)),("magenta","Magenta",new(.62f,.13f,.48f)),("pink","Pink",new(.90f,.48f,.56f)) };
 
-    public static int Air, Water, Lava, Stone, Dirt, Grass, Sand, Gravel, Snow, SnowLayer, Bedrock, LampSw, Wire, Torch, Lever, Button, PlateStone, Tnt, Repeater, TorchPow, Piston, PistonHead, LightAir, Farmland, Wheat, Ice, Obsidian, Leaf0, Leaf1, Glass;
+    public static int Air, Water, Lava, Stone, Dirt, Grass, Sand, Gravel, Snow, SnowLayer, Bedrock, LampSw, Wire, Torch, Lever, Button, PlateStone, Tnt, Repeater, TorchPow, Piston, PistonHead, LightAir, Farmland, Wheat, Ice, Obsidian, Leaf0, Leaf1, Glass, Coral0, Coral1; public static int SeaKelp, SeaGrass, SeaFan, SeaHorn, SeaTube; public static bool Seabed(int id) => id == Sand || id == Gravel || id == Dirt || id >= Coral0 && id <= Coral1;
     public static ushort Default(int id) => (ushort)(id << 4);
     static Blocks()
     {
@@ -77,6 +77,8 @@ public static class Blocks
         Cube("snowy_grass", "Snowy grass", N, Snd.Snow, M("dirt", 2, over: "snow"), M("snow", 4), dirt);
         Cube("mud", "Mud", N, Snd.Dirt, M("mud", 2, rough: .7f)); Cube("moss", "Moss", N, Snd.Grass, M("moss", 2)); Cube("clay", "Clay", N, Snd.Dirt, M("clay", 2));
         Sand = Cube("sand", "Sand", N, Snd.Sand, M("sand", 4), extra: BF.Falls).Id; Cube("red_sand", "Red sand", N, Snd.Sand, M("red_sand", 4), extra: BF.Falls); Gravel = Cube("gravel", "Gravel", N, Snd.Sand, M("gravel", 2), extra: BF.Falls).Id;
+        foreach (var (k, n, c) in new[] { ("rose", "Rose coral", new Color(1.05f, .42f, .52f)), ("amber", "Amber coral", new Color(1.25f, .72f, .30f)), ("violet", "Violet coral", new Color(.62f, .46f, .98f)) }) { Coral1 = Cube("coral_" + k, n, N, Snd.Stone, M("sandstone", 1, normal: 1.4f, tint: c)).Id; if (Coral0 == 0) Coral0 = Coral1; }
+        SeaKelp = Leaf("sea_kelp"); SeaGrass = Leaf("sea_grass"); SeaFan = Leaf("sea_fan"); SeaHorn = Leaf("sea_horn"); SeaTube = Leaf("sea_tube");
         Snow = Cube("snow", "Snow", N, Snd.Snow, M("snow", 4)).Id; Cube("packed_snow", "Packed snow", N, Snd.Snow, M("snow_packed", 2));
         var ice = Cube("ice", "Ice", N, Snd.Glass, M("ice", 2, rough: .5f)); Ice = ice.Id; Cube("blue_ice", "Blue ice", N, Snd.Glass, M("ice_blue", 2, rough: .5f));
         Cube("dry_ground", "Cracked earth", N, Snd.Dirt, M("dry_ground", 2)); Farmland = Cube("farmland", "Farmland", N, Snd.Dirt, dirt, M("farmland", 2)).Id;
@@ -106,7 +108,7 @@ public static class Blocks
         foreach (var (k, n, c) in Dyes) { S("concrete_" + k, n + " concrete", "concrete", 2, C, tint: c * 1.5f); }
         foreach (var (k, n, c) in Dyes) S("plaster_" + k, n + " plaster", "plaster", 2, C, tint: c * 1.25f);
         for (int i = st.Count - 32; i < st.Count; i++) Family(st[i], false, false);
-        foreach (var (k, n, c) in Dyes) Cube("wool_" + k, n + " velvet", C, Snd.Cloth, M("velvet", 1, tint: c * 1.75f));
+        foreach (var (k, n, c) in Dyes) { int m = M("velvet", 1, tint: c * 1.75f); Cube("wool_" + k, n + " velvet", C, Snd.Cloth, m); Add("wool_" + k + "_panel", n + " velvet hanging", C, Shape.Panel, BF.Solid, Snd.Cloth, m); }
         foreach (var (k, n, c) in Dyes) Cube("tile_" + k, n + " glazed tile", C, Snd.Stone, M("tile_metro", 1, tint: c * 1.05f, rough: .35f));
         foreach (var (k, n, c) in Dyes) Cube("metal_" + k, n + " painted metal", C, Snd.Metal, M("metal_blue", 2, tint: c * 1.5f, rough: .7f));
         foreach (var (k, n, c) in Dyes) { var d = Add("carpet_" + k, n + " carpet", C, Shape.Carpet, BF.Solid | BF.NeedsFloor, Snd.Cloth, M("velvet", 1, tint: c * 1.7f)); }
@@ -115,7 +117,7 @@ public static class Blocks
         Glass = Add("glass", "Glass", L, Shape.Cube, BF.Solid | BF.Glass, Snd.Glass, M("smooth", 1, tint: new(.93f, .97f, .96f), key: "glass")).Id; Add("glass_pane", "Glass pane", L, Shape.Pane, BF.Solid | BF.Glass, Snd.Glass, M("smooth", 1, key: "glass"), frame);
         foreach (var (k, n, c) in Dyes) { int m = M("smooth", 1, tint: c, key: "glass_" + k); Add("glass_" + k, n + " glass", L, Shape.Cube, BF.Solid | BF.Glass, Snd.Glass, m); Add("glass_pane_" + k, n + " glass pane", L, Shape.Pane, BF.Solid | BF.Glass, Snd.Glass, m, frame); }
         Add("iron_bars", "Iron bars", L, Shape.Pane, BF.Solid, Snd.Metal, M("smooth", 1, .8f, tint: new(.10f, .10f, .11f)));
-        Torch = Glow(Add("torch", "Torch", L, Shape.Torch, BF.NeedsFloor, Snd.Wood, M("bark_oak", 1), M("lava", 1, emit: 9, tint: new(1.6f, 1.2f, .7f))), 15, 14, 12).Id;
+        Torch = Glow(Add("torch", "Torch", L, Shape.Torch, BF.NeedsFloor, Snd.Wood, M("bark_oak", 1), M("smooth", 1, emit: 5.5f, tint: new(1f, .66f, .26f))), 15, 14, 12).Id;
         void G(string k, string n, string tex, Color t, float e, int r, int g, int b, float sc = 1) => Glow(Cube(k, n, L, Snd.Glass, M(tex, sc, emit: e, tint: t, rough: .5f)), r, g, b);
         G("lamp_warm", "Warm light panel", "lamp_panel", new(1, .80f, .55f), 3.2f, 15, 14, 12); G("lamp_white", "White light panel", "lamp_panel", new(.95f, .97f, 1), 3.2f, 15, 15, 15); G("lamp_grid", "Lattice lantern", "lamp_grid", new(1, .72f, .42f), 3f, 15, 13, 10); G("glowstone", "Glowstone", "ice", new(3.4f, 2.0f, .7f), 3.2f, 15, 14, 11, 1); G("magma", "Magma", "lava", new(.9f, .6f, .5f), 1.6f, 11, 5, 2);
         foreach (var (k, n, c, r, g, b) in new[] { ("red", "Red", new Color(1, .10f, .08f), 15, 2, 2), ("orange", "Orange", new Color(1, .42f, .08f), 15, 7, 2), ("green", "Green", new Color(.15f, 1, .25f), 3, 15, 5), ("cyan", "Cyan", new Color(.12f, .85f, 1), 3, 13, 15), ("blue", "Blue", new Color(.12f, .25f, 1), 3, 5, 15), ("purple", "Purple", new Color(.58f, .18f, 1), 10, 4, 15), ("pink", "Pink", new Color(1, .28f, .62f), 15, 5, 11) }) G("neon_" + k, n + " neon", "smooth", c, 3.4f, r, g, b);
@@ -169,7 +171,7 @@ public static class Blocks
             case Shape.Trapdoor: if ((s & 4) != 0) { o[n++] = new(0, 0, 14, 16, 16, 16); return Rot(o, n, s & 3); } o[n++] = (s & 8) != 0 ? new(0, 14, 0, 16, 16, 16) : new(0, 0, 0, 16, 2, 16); return n;
             case Shape.Ladder: if (detail) { o[n++] = new(1.6f, 0, 14.4f, 3, 16, 16); o[n++] = new(13, 0, 14.4f, 14.4f, 16, 16); for (int k = 0; k < 4; k++) o[n++] = new(3, 1.4f + k * 4, 14.8f, 13, 2.6f + k * 4, 15.8f, d.Side, true); } else o[n++] = new(1, 0, 14, 15, 16, 16); return Rot(o, n, s & 3);
             case Shape.Vine: o[0] = new(0, 0, 15, 16, 16, 16); return Rot(o, 1, s & 3);
-            case Shape.Torch: s &= 7; if (s == 0) { o[n++] = new(7.1f, 0, 7.1f, 8.9f, 9, 8.9f); if (detail) o[n++] = new(6.8f, 9, 6.8f, 9.2f, 11.4f, 9.2f, d.Top); } else { o[n++] = new(7.1f, 3, 13, 8.9f, 12, 14.8f); if (detail) { o[n++] = new(6.8f, 12, 12.7f, 9.2f, 14.4f, 15.1f, d.Top); o[n++] = new(7.3f, 5, 14.6f, 8.7f, 6.4f, 16); } Rot(o, n, s - 1); } return n;
+            case Shape.Torch: s &= 7; if (s == 0) { o[n++] = new(7.1f, 0, 7.1f, 8.9f, 9, 8.9f); if (detail) o[n++] = new(7f, 8.6f, 7f, 9f, 11f, 9f, d.Top); if (detail) o[n++] = new(7.55f, 11, 7.55f, 8.45f, 13f, 8.45f, d.Top); } else { o[n++] = new(7.1f, 3, 13, 8.9f, 12, 14.8f); if (detail) { o[n++] = new(7f, 11.6f, 12.9f, 9f, 14f, 14.9f, d.Top); o[n++] = new(7.55f, 14, 13.45f, 8.45f, 16f, 14.35f, d.Top); o[n++] = new(7.3f, 5, 14.6f, 8.7f, 6.4f, 16); } Rot(o, n, s - 1); } return n;
             case Shape.Carpet: o[0] = new(0, 0, 0, 16, 1, 16); return 1;
             case Shape.Snow: o[0] = new(0, 0, 0, 16, 2 * (s & 7) + 2, 16); return 1;
             case Shape.Lever: { bool on = (s & 8) != 0; o[n++] = new(5, 0, 4, 11, 2.6f, 12, d.Top); if (detail) { o[n++] = on ? new(7.3f, 2, 8.6f, 8.7f, 9.5f, 10) : new(7.3f, 2, 6, 8.7f, 9.5f, 7.4f); o[n++] = on ? new(7, 8.5f, 9.6f, 9, 10.5f, 11.6f) : new(7, 8.5f, 4.4f, 9, 10.5f, 6.4f); } return Mount(o, n, s & 7); }

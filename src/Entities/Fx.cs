@@ -9,6 +9,15 @@ public sealed partial class Fx : Node3D
     {
         var q = new QuadMesh { Size = Vector2.One }; mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = q, InstanceCount = N }; var m = new ShaderMaterial { Shader = Mats.Sh("particle") }; var i = new MultiMeshInstance3D { Multimesh = mm, MaterialOverride = m, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new Aabb(new(-1e5f, -1e4f, -1e5f), new(2e5f, 2e4f, 2e5f)) }; AddChild(i); mm.VisibleInstanceCount = 0;
     }
+    MultiMeshInstance3D rays; Vector3 rayAt = new(1e9f, 0, 0);
+    /// <summary>Shafts of light and drifting specks while the camera is under open water.</summary>
+    public void Sea(bool on, Vector3 cam, World world, float sky, float dt)
+    {
+        if (on && rays == null) { var q = new QuadMesh { Size = Vector2.One }; var mm2 = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = q, InstanceCount = 48 }; rays = new MultiMeshInstance3D { Multimesh = mm2, MaterialOverride = new ShaderMaterial { Shader = Mats.Sh("ray") }, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new Aabb(new(-1e5f, -1e4f, -1e5f), new(2e5f, 2e4f, 2e5f)) }; AddChild(rays); }
+        if (rays != null) rays.Visible = on && sky > .1f; if (!on) return; var g = new Vector3(MathF.Floor(cam.X / 8) * 8, 0, MathF.Floor(cam.Z / 8) * 8);
+        if (g != rayAt) { rayAt = g; int n = 0; for (int z = -3; z <= 3 && n < 48; z++) for (int x = -3; x <= 3 && n < 48; x++) { int cx = (int)g.X + x * 8, cz = (int)g.Z + z * 8; var p = new Vector3(cx + Hash.F(cx, cz, 1) * 8, 63.9f, cz + Hash.F(cx, cz, 2) * 8); bool open = world.Get(Mathf.FloorToInt(p.X), 63, Mathf.FloorToInt(p.Z)) >> 4 == Blocks.Water && world.Get(Mathf.FloorToInt(p.X), 64, Mathf.FloorToInt(p.Z)) == 0; rays.Multimesh.SetInstanceTransform(n++, new(Basis.Identity, open ? p : new Vector3(0, -900, 0))); } }
+        if (R() < dt * 26 * Scale) { var p = cam + Rv() * 7; if (world.Get(Mathf.FloorToInt(p.X), Mathf.FloorToInt(p.Y), Mathf.FloorToInt(p.Z)) >> 4 == Blocks.Water) Add(p, Rv() * .12f, 5, .012f + R() * .012f, new(.55f, .75f, .7f, .5f), 0, .1f, 1); }
+    }
     void Add(Vector3 pos, Vector3 vel, float life, float size, Color c, float grav = 14, float drag = .8f, byte kind = 0) { ref var q = ref p[next]; next = (next + 1) % N; q = new P { Pos = pos, Vel = vel, Life = life, Max = life, Size = size, C = c, Grav = grav, Drag = drag, Kind = kind }; }
     float R() => r.NextSingle(); Vector3 Rv() => new(R() * 2 - 1, R() * 2 - 1, R() * 2 - 1);
     static Color Lit(World w, Vector3 p, Color c) { var l = Furniture.LightAt(w, p); float d = Math.Max(.05f, w.G == null ? 1 : w.G.Sky.SunDir.Y > 0 ? 1 : .15f); float s = l.X * l.X * d; return new(c.R * Math.Min(1.1f, s + l.Y), c.G * Math.Min(1.1f, s + l.Z), c.B * Math.Min(1.1f, s + l.W)); }

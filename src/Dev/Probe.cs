@@ -17,6 +17,14 @@ public sealed partial class Probe : Node
     public async Task<bool> Until(Func<bool> f, double s) { double t = Time.GetTicksMsec() + s * 1000; while (Time.GetTicksMsec() < t) { if (f()) return true; await Frames(1); } return f(); }
     public void Check(string n, bool v, string info = "") { if (v) ok++; else { bad++; fails.Add(n); } GD.Print($"{(v ? "ok  " : "FAIL")} {n} {info}"); }
     static float[] Nums(string s) => s.Split(',').Select(x => float.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+    [System.Runtime.InteropServices.DllImport("kernel32")] static extern bool SetProcessWorkingSetSize(nint h, nint a, nint b);
+    [System.Runtime.InteropServices.DllImport("kernel32")] static extern nint VirtualQuery(nint a, out Mbi m, nint n); struct Mbi { public nint Base, Alloc; public uint Prot; public ushort Part; public nint Size; public uint State, Protect, Type; }
+    void Map() { nint a = 0; var by = new Dictionary<string, (long n, long c)>(); while (VirtualQuery(a, out var m, 48) != 0) { if (m.State == 0x1000) { long mb = (long)m.Size; string k = (m.Type == 0x20000 ? "private" : m.Type == 0x40000 ? "mapped" : "image") + " p" + m.Protect.ToString("x") + (mb < 1 << 20 ? " <1M" : mb < 8 << 20 ? " 1-8M" : mb < 64 << 20 ? " 8-64M" : " >64M"); var o = by.GetValueOrDefault(k); by[k] = (o.n + 1, o.c + mb); } nint nx = m.Base + m.Size; if (nx <= a) break; a = nx; } foreach (var kv in by.OrderByDescending(x => x.Value.c).Take(12)) GD.Print($"MAP {kv.Key}: {kv.Value.n} regions {kv.Value.c >> 20} MB"); }
+    void Mem(string a)
+    {
+        var p = System.Diagnostics.Process.GetCurrentProcess(); long bl = 0, li = 0; int cols = 0; if (G is { } g) foreach (var c in g.W.Cols.Values) { cols++; foreach (var sec in c.Sec) { if (sec.Blocks != null) bl += 65536; if (sec.Light != null) li += 65536; } }
+        if (a == "map") Map(); GD.Print($"MEM {a} ws={p.WorkingSet64 >> 20} private={p.PrivateMemorySize64 >> 20} gcheap={GC.GetTotalMemory(false) >> 20} gccommit={GC.GetGCMemoryInfo().TotalCommittedBytes >> 20} engine={(long)Performance.GetMonitor(Performance.Monitor.MemoryStatic) >> 20} cols={cols} blocks={bl >> 20} light={li >> 20} vram={(long)RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.VideoMemUsed) >> 20} tex={(long)RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TextureMemUsed) >> 20} buf={(long)RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.BufferMemUsed) >> 20}");
+    }
     async Task Shot(string n) { await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); GetViewport().GetTexture().GetImage().SavePng($"{outDir}/{n}.png"); GD.Print("SHOT ", n); }
     async Task Settle(double s = 25) { await Frames(3); await Until(() => G.W.Settled, s); await Secs(.6); }
     async Task Do(string c, string a)
@@ -27,11 +35,19 @@ public sealed partial class Probe : Node
             case "new": { var q = a.Split(','); var nm = "probe" + Environment.ProcessId; G = M.Create(nm, q[0] == "" ? "7" : q[0], q.Contains("flat"), !q.Contains("novil"), true); long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); bool r = await Until(() => G.Ready2, 40); Check("world loads", r, $"{System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalSeconds:0.0} s"); G.Sky.Frozen = true; G.Ents.SetMeta("p", 1); break; }
             case "wait": await Secs(Nums(a)[0]); break; case "settle": await Settle(); break; case "shot": await Shot(a); break; case "cmd": GD.Print("> ", a, " = ", G.Run(a.Replace('_', ' '))); break;
             case "at": { var p = Nums(a); float y = p[1]; G.P.Fly = true; G.P.Riding = null; G.P.Seat = null; if (y < 0) y = G.W.Gen.At((int)p[0], (int)p[2]).H - y; G.P.Position = new(p[0], y, p[2]); G.P.Vel = Vector3.Zero; G.P.Yaw = Mathf.DegToRad(p[3]); G.P.Pitch = Mathf.DegToRad(p[4]); if (p.Length > 5) G.Sky.Hour = p[5]; if (p.Length > 6) { G.Sky.Rain = G.Sky.RainTarget = G.Sky.Wet = p[6]; } await Settle(); break; }
+            case "sea":
+                {   // sea:warm|cold|any,depth below the surface,pitch,hour: the nearest open water with enough depth
+                    var q = a.Split(','); for (int r = 60; r < 6000; r += 24) for (int k = 0; k < 24; k++) { float an = k * MathF.Tau / 24; int x = (int)(MathF.Cos(an) * r), z = (int)(MathF.Sin(an) * r); var s = G.W.Gen.At(x, z); if (s.H > 54 || s.H < 44 || q[0] == "warm" && s.Temp < .1f || q[0] == "cold" && s.Temp > -.15f) continue; GD.Print($"SEA {x},{z} floor {s.H:0} temp {s.Temp:0.00}"); await Do("at", $"{x},{64 - float.Parse(q[1])},{z},{Mathf.RadToDeg(MathF.Atan2(-x, -z)):0},{q[2]},{q[3]}"); return; }
+                    break;
+                }
             case "spawn": { G.P.Fly = false; G.Sky.Hour = 9.5f; await Settle(); break; } case "hud": G.Hud.Visible = a != "0"; break; case "clean": G.Hud.Clean = a != "0"; break; case "debug": G.Hud.Debug = true; break; case "view": G.P.View = int.Parse(a); break; case "slot": G.Slot = int.Parse(a); G.Hud.Refresh(); break; case "give": G.Give(a); break;
             case "inv": G.Hud.OpenInventory(); await Frames(3); if (a != "") ((InventoryScreen)G.Hud.Screen).Test(a); await Secs(.4); break; case "pause": G.Hud.OpenPause(); await Frames(2); if (a != "") ((PauseScreen)G.Hud.Screen).OpenSettings(int.Parse(a)); await Secs(.4); break; case "map": G.Hud.OpenMap(); await Until(() => (G.Hud.Screen as MapScreen)?.Done == true, 12); await Secs(.4); break; case "tools": G.Hud.OpenTools(); await Secs(.3); break; case "close": G.Hud.CloseAll(); break;
-            case "bench": await Bench(a); break; case "tests": await Tests(a); break; case "zoo": Zoo(); await Secs(1.5); break; default: GD.PrintErr("unknown step ", c); bad++; break;
+            case "bench": await Bench(a); break; case "tests": await Tests(a); break; case "mem": Mem(a); break; case "trim": SetProcessWorkingSetSize(System.Diagnostics.Process.GetCurrentProcess().Handle, -1, -1); break; case "zoo": Zoo(); await Secs(1.5); break; default: GD.PrintErr("unknown step ", c); bad++; break;
         }
     }
-    void Zoo() { var f = new Vector3(G.P.Look.X, 0, G.P.Look.Z).Normalized(); var s = f.Cross(Vector3.Up); int i = 0; foreach (var k in Rig.Animals.Append("villager").Append("villager").Append("villager")) { var p = G.P.Position + f * (4.5f + i / 6 * 3) + s * ((i % 6 - 2.5f) * 1.9f); p.Y = G.W.TopSolid(Mathf.FloorToInt(p.X), Mathf.FloorToInt(p.Z)) + 1; var m = G.Ents.Spawn(k, p, true); m.Yaw = m.WantYaw = G.P.Yaw + .9f; m.Think = 60; m.Speed = 0; i++; } }
+    void Zoo()
+    {   // a line of every creature, half turned to the camera and standing still
+        var o = G.P.Position + new Vector3(-9, 0, -5); float x = 0; foreach (var k in Rig.Animals.Concat(new[] { "villager0", "villager1", "villager2", "villager3" })) { var sw = System.Diagnostics.Stopwatch.StartNew(); var q = Rig.Get(k); double ms = sw.Elapsed.TotalMilliseconds; int tr = q.Skin.Tris; var p = o + new Vector3(x + q.Len * .5f, 0, 0); x += q.Len + .55f; p.Y = G.W.TopSolid(Mathf.FloorToInt(p.X), Mathf.FloorToInt(p.Z)) + 1; var u = new Puppet(q, .3f) { Position = p, Rotation = new(0, q.Human ? .25f : .8f, 0) }; G.AddChild(u); u.Pose(.01f, 0); u.Light(new(1, 0, 0, 0)); GD.Print($"RIG {k} {ms:0} ms {tr} tris x={p.X:0.0}"); }
+    }
     // tests and benchmark live in ProbeTests.cs
 }

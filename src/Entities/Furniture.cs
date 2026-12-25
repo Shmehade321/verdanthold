@@ -20,7 +20,7 @@ public sealed partial class Furniture : Node3D
     void Spawn(FurnItem f) { if (!FurnDefs.ByKey.ContainsKey(f.Type) || f.Node != null) return; live.Add(f); f.Node = null; if (f.HasLight && f.Lit == default) { } }
     void Free(FurnItem f) { live.Remove(f); if (f.Node is Node n) { n.QueueFree(); f.Node = null; } }
     static Vector3I Fl(Vector3 v) => new(Mathf.FloorToInt(v.X), Mathf.FloorToInt(v.Y), Mathf.FloorToInt(v.Z));
-    public static Vector4 LightAt(World w, Vector3 p) { var c = Fl(p); ushort l = 0; int best = -1; for (int k = 0; k < 7; k++) { var q = k == 0 ? c : c + Blocks.Face[k - 1]; if (Blocks.Opaque(w.Get(q))) continue; ushort v = w.Light(q.X, q.Y, q.Z); int s = Math.Max(v >> 12, Math.Max(v >> 8 & 15, Math.Max(v >> 4 & 15, v & 15))) * 2 - (k == 0 ? 0 : 1); if (s > best) { best = s; l = v; } } return new((l >> 12) / 15f, (l >> 8 & 15) / 15f, (l >> 4 & 15) / 15f, (l & 15) / 15f); }
+    public static Vector4 LightAt(World w, Vector3 p) { var c = Fl(p); ushort l = 0; int best = -1; for (int k = 0; k < 7; k++) { var q = k == 0 ? c : c + Blocks.Face[k - 1]; if (Blocks.Opaque(w.Get(q))) continue; ushort v = w.Light(q.X, q.Y, q.Z); int s = Math.Max(v >> 12, Math.Max(v >> 8 & 15, Math.Max(v >> 4 & 15, v & 15))) * 2 - (k == 0 ? 0 : 1); if (s > best) { best = s; l = v; } } float sk = (l >> 12) / 15f; if (w.G != null && w.G.Sky.Under && c.Y < 64) sk = MathF.Pow(sk, .7f); return new(sk, (l >> 8 & 15) / 15f, (l >> 4 & 15) / 15f, (l & 15) / 15f); }
     public void Tick(Vector3 cam)
     {
         int n = Math.Min(24, live.Count); for (int i = 0; i < n; i++)
