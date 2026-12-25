@@ -31,7 +31,7 @@ public static class Trees
             case "birch": h = 8 + r.Next(5); Trunk("birch", h); for (int i = 3; i <= h + 1; i++) { float t = (i - 3f) / (h - 2); float rad = 2.3f * MathF.Sin(MathF.PI * Math.Clamp(.18f + t * .78f, 0, 1)) + .4f; Blob(p, r, x, y + i, z, rad, .9f, L("birch"), .5f); } break;
             case "spruce": case "pine":
                 {
-                    bool pine = kind == "pine"; h = (pine ? 13 : 10) + r.Next(9); for (int i = 0; i < h; i++) p(x, y + i, z, T(kind, i > h * (pine ? .5f : .38f) ? 3 : 0), true); int start = pine ? h / 2 : 2 + r.Next(2); float w = pine ? 2.6f : 2.2f + h * .11f; ushort lf = L(kind);
+                    bool pine = kind == "pine"; h = (pine ? 14 : 11) + r.Next(9); for (int i = 0; i < h; i++) p(x, y + i, z, T(kind, i > h * (pine ? .5f : .38f) ? 3 : 0), true); int start = pine ? h / 2 : 3 + r.Next(3); float w = pine ? 2.6f : 2.2f + h * .11f; ushort lf = L(kind);
                     for (int i = start; i < h + 2; i++) { float t = (float)(i - start) / (h + 1 - start); float rad = w * (1 - t) * ((i - start) % 3 == 0 ? 1.12f : (i - start) % 3 == 1 ? .82f : .55f) + .3f; if (i < h) rad = Math.Max(rad, 1.15f); int R = (int)rad + 1; for (int dz = -R; dz <= R; dz++) for (int dx = -R; dx <= R; dx++) if (dx * dx + dz * dz <= rad * rad + .4f * r.NextDouble()) p(x + dx, y + i, z + dz, lf, false); }
                     p(x, y + h + 1, z, lf, false); break;
                 }
@@ -103,7 +103,7 @@ public sealed partial class WorldGen
                         case Biome.Savanna: if (f < .5f * d) p = f * 97 % 1 < .8f ? B("grass_dry") : B("grass_tall"); break; case Biome.Swamp: if (f < .25f) p = f * 97 % 1 < .5f ? B("reeds") : B("nettle_plant"); break; default: if (f < .1f) p = B("grass_short"); break;
                     }
                 else if (g == bSand && s.B == Biome.Desert) { if (f < .004f) { int n = 1 + (int)(f * 1000 % 3); for (int i = 1; i <= n; i++) buf[(y + i) << 10 | c] = B("cactus"); if (n > 1 && x is > 1 and < 30) { int sd = Hash.F(wx, wz, 9) < .5f ? 1 : -1; if (buf[(y + n) << 10 | c + sd] == 0) { buf[(y + n) << 10 | c + sd] = (ushort)(B("cactus") | 3); buf[(y + n + 1) << 10 | c + sd] = B("cactus"); } } continue; } if (f < .012f) p = f * 997 % 1 < .5f ? B("cheiridopsis_succulent") : B("grass_dry"); }
-                else if (g == bSand && s.B == Biome.Beach) { if (f < .01f) p = B("crystalline_iceplant"); } else if (g == bRedSand || g == bDry) { if (f < .015f) p = B("grass_dry"); } else if (g == bStone && f < .006f && y < 140) p = B("shrub_02");
+                else if (g == bSand && s.B == Biome.Beach) { if (y > SEA + 1 && k > .05f && f < .22f) p = B("grass_dry"); else if (f < .02f) p = B(f < .012f ? "crystalline_iceplant" : "shrub_02"); } else if (g == bRedSand || g == bDry) { if (k > .2f && f < .14f) p = B("grass_dry"); else if (f < .02f) p = B(f < .008f ? "shrub_02" : f < .013f ? "cheiridopsis_succulent" : "grass_dry"); } else if (g == bStone && f < .006f && y < 140) p = B("shrub_02");
                 if ((g == bGrass || g == bForest || g == bMud) && s.H < SEA + 1.4f && s.H >= SEA && f < .3f && k2 > -.1f) p = B("reeds");
                 if (g == bSnowG || g == bPodzol && s.B == Biome.SnowTaiga) p = (ushort)(Blocks.SnowLayer << 4 | (k2 > .25f ? 1 : 0)); if (p != 0) buf[(y + 1) << 10 | c] = p;
             }

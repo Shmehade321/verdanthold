@@ -19,7 +19,7 @@ public static class IconMaker
     /// <summary>Brightens dark items and firms up clear ones, so each can be told apart at a glance.</summary>
     static void Lift(Image im)
     {
-        var d = im.GetData(); double sum = 0, al = 0, mx = 0; for (int i = 0; i < d.Length; i += 4) { double a = d[i + 3] / 255.0; sum += a * (d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11) / 255; al += a; mx = Math.Max(mx, a); } if (al < 1) return; double lum = sum / al, g = lum < .30 ? Math.Log(.30) / Math.Log(Math.Max(lum, .03)) : 1, ka = mx < .6 ? .6 / Math.Max(mx, .05) : 1; g = Math.Clamp(g, .5, 1); if (g == 1 && ka == 1) return;
+        var d = im.GetData(); double sum = 0, al = 0, mx = 0; for (int i = 0; i < d.Length; i += 4) { double a = d[i + 3] / 255.0; sum += a * (d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11) / 255; al += a; mx = Math.Max(mx, a); } if (al < 1) return; double lum = sum / al, g = lum < .42 ? Math.Log(.42) / Math.Log(Math.Max(lum, .03)) : 1, ka = mx < .6 ? .6 / Math.Max(mx, .05) : 1; g = Math.Clamp(g, .40, 1); if (g == 1 && ka == 1) return;
         for (int i = 0; i < d.Length; i += 4) { for (int c = 0; c < 3; c++) d[i + c] = (byte)(255 * Math.Pow(d[i + c] / 255.0, g)); d[i + 3] = (byte)Math.Min(255, d[i + 3] * ka); } im.SetData(im.GetWidth(), im.GetHeight(), false, Image.Format.Rgba8, d);
     }
     static Image Crop(Image im) { var u = im.GetUsedRect(); if (u.Size.X < 4) return im; int s = (int)(Math.Max(Math.Max(u.Size.X, u.Size.Y), im.GetWidth() * .42f) * 1.06f); var o = Image.CreateEmpty(s, s, false, Image.Format.Rgba8); o.BlitRect(im, u, new((s - u.Size.X) / 2, (s - u.Size.Y) / 2)); return o; }

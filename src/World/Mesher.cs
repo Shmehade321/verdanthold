@@ -164,7 +164,7 @@ public sealed class Mesher
             for (int s = 0; s < 6; s++)
             {
                 float a0 = s * MathF.Tau / 6 + k, a1 = a0 + MathF.Tau / 6, am = (a0 + a1) / 2; var nn = new Vector3(MathF.Cos(am), hang ? -.25f : .25f, MathF.Sin(am)).Normalized(); int f = MathF.Abs(nn.X) > MathF.Abs(nn.Z) ? (nn.X > 0 ? 0 : 1) : nn.Z > 0 ? 4 : 5; int az = (int)MathF.Round(MathF.Atan2(nn.Z, nn.X) / MathF.Tau * 15 + 15) % 15, el = Math.Clamp((int)(MathF.Acos(nn.Y) / MathF.PI * 8), 0, 7); uint c0 = (uint)d.Side & 255 | ((uint)d.Side >> 8 & 15 | (uint)f << 4) << 8 | (uint)(136 + el * 15 + az) << 24;
-                Vector3 D(float a) => new(MathF.Cos(a), 0, MathF.Sin(a)); void E(Vector3 v, uint ao) => op.Vtx(x + v.X, y + (hang ? 1 - v.Y : v.Y), z + v.Z, c0 | ao << 16, li); var A = o + D(a0) * r; var B = o + D(a1) * r; var C = mid + D(a1) * rm; var G = mid + D(a0) * rm; if (hang) { E(A, 150); E(B, 150); E(C, 230); E(G, 230); E(G, 230); E(C, 230); E(tip, 255); E(tip, 255); } else { E(G, 230); E(C, 230); E(B, 150); E(A, 150); E(tip, 255); E(tip, 255); E(C, 230); E(G, 230); }
+                Vector3 D(float a) => new(MathF.Cos(a), 0, MathF.Sin(a)); void E(Vector3 v, uint ao) => op.Vtx(x + v.X, y + (hang ? 1 - v.Y : v.Y), z + v.Z, c0 | ao << 16, li); var A = o + D(a0) * r; var B = o + D(a1) * r; var C = mid + D(a1) * rm; var G = mid + D(a0) * rm; if (!hang) { E(A, 170); E(B, 170); E(C, 235); E(G, 235); E(G, 235); E(C, 235); E(tip, 255); E(tip, 255); } else { E(G, 235); E(C, 235); E(B, 170); E(A, 170); E(tip, 255); E(tip, 255); E(C, 235); E(G, 235); }
             }
         }
     }
@@ -188,7 +188,7 @@ public sealed class Mesher
     /// <summary>Columns and tree trunks are eight-sided.</summary>
     void Round(int x, int y, int z, int i, BlockDef d, ushort q)
     {
-        int ax = q & 15; bool trunk = d.Tab == "Wood" && d.Key.StartsWith("trunk"), flare = trunk && ax == 0 && Blocks.Opaque(b[i - PP]); float r = trunk ? .43f : d.Tab == "Wood" ? .46f : .42f; int axisN = ax == 1 ? 1 : ax == 2 ? P : PP; bool capA = !(b[i + axisN] == q || Blocks.Opaque(b[i + axisN])), capB = !(b[i - axisN] == q || Blocks.Opaque(b[i - axisN]));
+        int ax = q & 15; bool trunk = d.Tab == "Wood" && d.Key.StartsWith("trunk"), flare = trunk && ax == 0 && Blocks.Opaque(b[i - PP]); bool fir = d.Key is "trunk_spruce" or "trunk_pine"; float r = fir ? .33f : trunk ? .43f : d.Tab == "Wood" ? .46f : .42f; int axisN = ax == 1 ? 1 : ax == 2 ? P : PP; bool capA = !(b[i + axisN] == q || Blocks.Opaque(b[i + axisN])), capB = !(b[i - axisN] == q || Blocks.Opaque(b[i - axisN]));
         for (int k = 0; k < 8; k++)
         {
             float a0 = (k + .5f) * MathF.PI / 4, a1 = (k + 1.5f) * MathF.PI / 4, am = (a0 + a1) / 2; int f; float c = MathF.Cos(am), s = MathF.Sin(am); int near = MathF.Abs(c) >= MathF.Abs(s) - .001f ? (c > 0 ? 0 : 1) : (s > 0 ? 2 : 3); // side in the ring plane

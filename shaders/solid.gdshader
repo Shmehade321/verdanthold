@@ -31,5 +31,5 @@ void fragment() {
 	IRRADIANCE = vec4(ambient_at(wn, sky, lit.gba), 1.); float s = sky_curve(sky); RADIANCE = vec4(amb_side * .0 + lamp_light(lit.gba) * lamp_day(sky) * .35, 1. - s * .999); if (m0.w > 0.) EMISSION = al * al * m0.w * (curved < 0. ? 1. : 1.);
 }
 void light() {
-	float gate = LIGHT_IS_DIRECTIONAL ? smoothstep(.03, .4, lit.x) : 1.; float nl = clamp(dot(NORMAL, LIGHT), 0., 1.); vec3 c = LIGHT_COLOR * ATTENUATION * gate * (LIGHT_IS_DIRECTIONAL ? caustic(wp) : 1.); DIFFUSE_LIGHT += c * nl / PI * (1. - METALLIC); vec3 f0 = mix(vec3(.04), ALBEDO, METALLIC); SPECULAR_LIGHT += c * f0 * ggx(NORMAL, VIEW, LIGHT, ROUGHNESS) * SPECULAR_AMOUNT / PI;
+	float gate = LIGHT_IS_DIRECTIONAL ? smoothstep(.03, .4, lit.x) : 1.; float nl = clamp(dot(NORMAL, LIGHT), 0., 1.); if (!LIGHT_IS_DIRECTIONAL) nl = nl * .68 + .32; vec3 c = LIGHT_COLOR * ATTENUATION * gate * (LIGHT_IS_DIRECTIONAL ? caustic(wp) : 1.); DIFFUSE_LIGHT += c * nl / PI * (1. - METALLIC); vec3 f0 = mix(vec3(.04), ALBEDO, METALLIC); SPECULAR_LIGHT += c * f0 * ggx(NORMAL, VIEW, LIGHT, ROUGHNESS) * SPECULAR_AMOUNT / PI;
 }
