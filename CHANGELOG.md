@@ -2,6 +2,14 @@
 
 The release script puts the part for the current version into the update notice, so players read it in the game.
 
+## 1.0.1
+
+- Furniture now faces you when you place it, whichever way you are looking. Before, it always faced the same compass direction.
+- Pieces set against a wall stand with their back to it.
+- The garden table set, picnic table, display shelves, slatted crate, standing photo, step ladder, school desk and desk lamp now show their best side.
+- A turn made with R stays with that piece. The next kind of furniture starts straight.
+- Everything already in your worlds stays exactly as you placed it.
+
 ## 1.0.0
 
 - First release: a creative building game with 17 biomes, furnished villages and over 150 pieces of furniture.
