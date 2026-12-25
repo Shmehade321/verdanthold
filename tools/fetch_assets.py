@@ -13,7 +13,13 @@ def curl_many(jobs):
 ids=list(A.PH_TEX.values())+A.PH_FURN+A.PH_PLANT
 curl_many([('https://api.polyhaven.com/files/'+i,f'{R}/api/{i}.json') for i in ids])
 jobs=[];md5={}
-def add(f,p): jobs.append((f['url'],p)); md5[p]=f['md5']
+def add(f,p):
+    if not f['url'].startswith('https://dl.polyhaven.org/') or any(c in f['url']+p for c in '"\r\n'): raise ValueError('unsafe asset entry: %r'%f['url'])
+    jobs.append((f['url'],p)); md5[p]=f['md5']
+def inside(base,rel):
+    q=os.path.realpath(os.path.join(base,rel)); b=os.path.realpath(base)
+    if os.path.commonpath([b,q])!=b: raise ValueError('unsafe asset path: %r'%rel)
+    return q
 for name,i in A.PH_TEX.items():
     try: d=json.load(open(f'{R}/api/{i}.json'))
     except Exception as e: print('MISSING api',i); continue
@@ -26,7 +32,7 @@ for i in A.PH_FURN+A.PH_PLANT:
     add(g,f'{R}/models/{i}/{i}.gltf')
     full=json.load(open(f'{R}/api/{i}.json'))
     if 'Alpha' in full: x=full['Alpha']['1k']; add(x.get('jpg') or x['png'],f'{R}/models/{i}/textures/{i}_alpha.'+('jpg' if 'jpg' in x else 'png'))
-    for rel,f in g['include'].items(): add(f,f'{R}/models/{i}/{rel}')
+    for rel,f in g['include'].items(): add(f,inside(f'{R}/models/{i}',rel))
 print('files',len(jobs)); curl_many(jobs)
 def bad(p):
     return not os.path.exists(p) or hashlib.md5(open(p,'rb').read()).hexdigest()!=md5[p]

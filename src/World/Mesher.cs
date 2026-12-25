@@ -183,7 +183,16 @@ public sealed class Mesher
     void Leaf(int x, int y, int z, int i, BlockDef d, int lod, int wx, int wy, int wz)
     {
         Vector3 n = Vector3.Zero; int open = 0, solidN = 0; for (int f = 0; f < 6; f++) { ushort o = b[i + Dir[f]]; if (Blocks.Sh(o) != Shape.Leaves && !Blocks.Opaque(o)) { n += Blocks.Face[f]; open++; } else solidN++; }
-        if (open == 0) return; n.Y += .55f; uint h = Hash.U(wx, wy, wz); int cards = lod == 0 ? 3 : lod == 1 ? 2 : 1; float sz = d.LeafSize * (lod == 0 ? 1 : lod == 1 ? 1.14f : 1.35f) * .5f; uint li = Avg(i); int shade = 175 + (int)(h >> 24) * 80 / 256; int ti = tint[(z + 1) * P + x + 1]; var o0 = new Vector3(x + .5f + ((h & 15) - 7.5f) * .018f, y + .5f + ((h >> 4 & 15) - 7.5f) * .018f, z + .5f + ((h >> 8 & 15) - 7.5f) * .018f); bool palm = d.LeafSize > 2;
+        if (open == 0) return; n.Y += .55f; uint h = Hash.U(wx, wy, wz); int cards = lod == 0 ? 3 : lod == 1 ? 2 : 1; float sz = d.LeafSize * (lod == 0 ? 1 : lod == 1 ? 1.14f : 1.35f) * .5f; uint li = Avg(i); int shade = 175 + (int)(h >> 24) * 80 / 256; int ti = tint[(z + 1) * P + x + 1]; var o0 = new Vector3(x + .5f + ((h & 15) - 7.5f) * .018f, y + .5f + ((h >> 4 & 15) - 7.5f) * .018f, z + .5f + ((h >> 8 & 15) - 7.5f) * .018f); if (d.LeafSize > 2)
+        {   // a palm crown: fronds that rise, arch and hang
+            int nf = lod == 0 ? 11 : lod == 1 ? 8 : 6; var o1 = new Vector3(x + .5f, y + .05f, z + .5f); for (int k = 0; k < nf; k++)
+            {
+                uint g = Hash.U(wx, wy, wz, k); float a = k * MathF.Tau / nf + (g & 15) * .02f, len = 4.0f + (g >> 4 & 15) * .07f, rise = .7f + (k % 3) * .42f; var f = new Vector3(MathF.Cos(a), 0, MathF.Sin(a)); var side = new Vector3(-f.Z, 0, f.X) * .95f; Vector3 p1 = o1, p2 = o1 + f * len * .5f + new Vector3(0, rise, 0), p3 = o1 + f * len + new Vector3(0, rise - 1.9f + (k % 3) * .25f, 0); int sh = 190 + (int)(g >> 8 & 63); var nn = f * .5f + Vector3.Up;
+                Half(p1, p2, 1, .5f, .10f, .25f); Half(p2, p3, .5f, 0, .25f, .5f); void Half(Vector3 q0, Vector3 q1, float v0, float v1, float s0, float s1) { nn = nn.Normalized(); uint c0 = (uint)d.Leaf | (uint)((nn.X * .5f + .5f) * 255) << 8 | (uint)((nn.Z * .5f + .5f) * 255) << 16; uint lo = c0 | (uint)(s0 * 255) << 24, hi = c0 | (uint)(s1 * 255) << 24; float U = 32 * 2, W = (sh >> 3) * 2; Vector3 A = q0 - side, B = q0 + side, C = q1 + side, D = q1 - side; lv.Vtx(A.X, A.Y, A.Z, lo, li); lv.Uv(U, W + v0); lv.Vtx(D.X, D.Y, D.Z, hi, li); lv.Uv(U, W + v1); lv.Vtx(C.X, C.Y, C.Z, hi, li); lv.Uv(U + 1, W + v1); lv.Vtx(B.X, B.Y, B.Z, lo, li); lv.Uv(U + 1, W + v0); }
+            }
+            return;
+        }
+        const bool palm = false;
         float a0 = (h >> 12 & 255) * .0246f; for (int k = 0; k < cards; k++)
         {
             float a = a0 + k * MathF.PI / cards, tilt = palm ? 1.45f : (((h >> (k * 3 + 16)) & 7) - 3.5f) * .16f; if (k == 2 && !palm) tilt = 1.15f; Vector3 u = new(MathF.Cos(a), 0, MathF.Sin(a)), w = new Vector3(-u.Z * MathF.Sin(tilt), MathF.Cos(tilt), u.X * MathF.Sin(tilt)); if (palm) w.Y -= .12f * k; u *= sz; w *= sz; Card(lv, o0 - u - w, o0 + u - w, o0 + u + w, o0 - u + w, d.Leaf, n + new Vector3(((h >> k & 7) - 3.5f) * .09f, 0, ((h >> k + 5 & 7) - 3.5f) * .09f), ti, shade, li, .22f, .3f);
@@ -198,7 +207,10 @@ public sealed class Mesher
     void Fuzz(int x, int y, int z, int i, int wx, int wz)
     {
         uint h = Hash.U(wx, wz, 21); int ti = tint[(z + 1) * P + x + 1]; uint li = Avg(i + PP); if ((li & 255) < 60) return;
-        for (int k = 0; k < 3; k++) { uint g = Hash.U(wx, wz, k, 33); float px = x + (g & 255) / 255f, pz = z + (g >> 8 & 255) / 255f, a = (g >> 16 & 255) * .0123f, hh = .26f + (g >> 24) * .0011f; var u = new Vector3(MathF.Cos(a), 0, MathF.Sin(a)) * .46f; var c = new Vector3(px, y + .98f, pz); var v = new Vector3(u.Z * .25f, hh * 1.7f, -u.X * .25f); Card(fz, c - u, c + u, c + u + v, c - u + v, (g & 7) == 0 ? gSeed : gShort, new(0, 1, 0), ti, 230, li, 0, .3f); }
+        for (int k = 0; k < 4; k++)
+        {   // stratified upright cards, so the turf reads as a mat of blades and not as scattered strokes
+            uint g = Hash.U(wx, wz, k, 33); float px = x + ((k & 1) + (g & 255) / 255f) * .5f, pz = z + ((k >> 1) + (g >> 8 & 255) / 255f) * .5f, a = (g >> 16 & 255) * .0123f, hh = .20f + (g >> 24) * .0007f; var u = new Vector3(MathF.Cos(a), 0, MathF.Sin(a)) * .5f; var c = new Vector3(px, y + .97f, pz); var v = new Vector3(u.Z * .10f, hh * 1.7f, -u.X * .10f); Card(fz, c - u, c + u, c + u + v, c - u + v, (g & 15) == 0 ? gSeed : gShort, new(0, 1, 0), ti, 238, li, 0, .3f);
+        }
     }
     static float Lvl(ushort q) { int s = q & 15; return s >= 8 ? 1f : (8 - s) / 9f; }
     void WaterCell(Buf t, int x, int y, int z, int i, BlockDef d, int mat)
