@@ -1,14 +1,16 @@
 shader_type sky;
 render_mode use_half_res_pass;
 global uniform vec3 sun_dir; global uniform float world_time; global uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable; global uniform vec3 fog_col; global uniform vec3 sun_col;
-uniform float cover = .45; uniform float storm = 0.; uniform float flash = 0.; uniform int steps = 14; uniform sampler2D moon_tex : source_color, hint_default_white;
+uniform float cover = .45; uniform float storm = 0.; uniform float flash = 0.; uniform int steps = 14; uniform sampler3D billow : filter_linear, repeat_enable; uniform sampler2D moon_tex : source_color, hint_default_white;
 vec3 atmo(vec3 d) { // two-lobe analytic sky, tuned against photographs
 	float mu = dot(d, sun_dir), h = max(d.y, 0.), sh = sun_dir.y; float day = smoothstep(-.18, .16, sh), set = exp(-pow((sh - .02) / .16, 2.)); float air = 1. / (h * 5.5 + .28);
 	vec3 zen = mix(vec3(.0025, .0045, .012), vec3(.085, .215, .52), day); vec3 hor = mix(vec3(.007, .011, .022), vec3(.50, .66, .84), day); vec3 c = mix(zen, hor, clamp(pow(1. - h, 4.2) + .04 * air, 0., 1.));
 	vec3 warm = vec3(1.25, .46, .13); float toward = pow(clamp(mu * .5 + .5, 0., 1.), 3.); c = mix(c, warm * (.35 + .9 * toward), set * exp(-h * 5.) * (.22 + .72 * toward)); c += vec3(.55, .16, .22) * set * exp(-h * 2.4) * .13;
 	c += mix(warm, vec3(1., .93, .8), smoothstep(.0, .35, sh)) * day * (pow(max(mu, 0.), 9.) * .13 + pow(max(mu, 0.), 90.) * .28); return mix(c, vec3(dot(c, vec3(.33))) * vec3(.62, .68, .76), storm * .82); }
 float fbm(vec2 p) { return texture(noise_tex, p).r * .55 + texture(noise_tex, p * 2.7 + .31).g * .28 + texture(noise_tex, p * 7.1 + .7).r * .17; }
-float dens(vec3 p) { float y = (p.y - 420.) / 260.; vec2 u = p.xz / 5200. + world_time * vec2(.00045, .0002); float b = texture(noise_tex, u * .8).r * .62 + texture(noise_tex, u * 2.3 + .4).g * .38; float c = mix(cover, .86, storm); float d = smoothstep(1. - c + .045, 1. - c + .27, b); d = d * smoothstep(.30, .72, d) * smoothstep(0., .14, y) * smoothstep(1., .35, y); if (d <= .01) return 0.; float e = texture(noise_tex, p.xz / 640. + vec2(p.y / 900., world_time * .0009)).g * .6 + texture(noise_tex, p.zy / 260. + world_time * .0012).r * .4; return clamp((d - (1. - e) * .40 - .16) * 1.26, 0., 1.); }
+float dens(vec3 p) { // a flat map says where clouds stand, a 3D one gives them rounded tops and billows
+	float y = (p.y - 420.) / 260.; if (y < 0. || y > 1.) return 0.; vec2 u = p.xz / 5200. + world_time * vec2(.00045, .0002); float b = texture(noise_tex, u * .8).r * .62 + texture(noise_tex, u * 2.3 + .4).g * .38; float c = mix(cover, .86, storm); float d = smoothstep(1. - c, 1. - c + .34, b); if (d < .02) return 0.;
+	float top = mix(.30, 1., d); float s = d * smoothstep(0., .09, y) * smoothstep(top, top * .35, y); if (s < .02) return 0.; vec3 q = p / 520. + vec3(world_time * .0022, 0., world_time * .001); float far = smoothstep(7000., 1800., length(p.xz)); float w = texture(billow, q).r; float f = mix(.5, texture(billow, q * 2.7 + .3).g, far); return clamp((s * 1.25 - (1. - w * .74 - f * .26) * .92) * 2.6, 0., 1.); }
 void sky() {
 	vec3 d = EYEDIR; vec3 c = atmo(d); float day = smoothstep(-.18, .16, sun_dir.y);
 	if (AT_HALF_RES_PASS) { vec4 o = vec4(0.); if (d.y > .015 && steps > 0) { float t0 = 420. / d.y, t1 = 680. / d.y; t1 = min(t1, t0 + 1500.); int n = steps; float st = (t1 - t0) / float(n); float j = .32 + .36 * fract(52.98 * fract(dot(FRAGCOORD.xy, vec2(.0671, .00584)))); float T = 1.; vec3 L = vec3(0.); vec3 ld = sun_dir.y > -.06 ? sun_dir : -sun_dir; vec3 sc = sun_dir.y > -.06 ? sun_col : vec3(.05, .07, .11); float mu = dot(d, ld); float ph = .55 + 1.7 * pow(max(mu, 0.), 7.); vec3 amb = mix(vec3(.010, .014, .024), vec3(.42, .52, .66), day) * mix(1., .42, storm);

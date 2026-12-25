@@ -36,6 +36,17 @@ public static class Mats
         const int N = 256; var d = new byte[N * N * 3]; for (int c = 0; c < 3; c++) { int f = c == 0 ? 4 : c == 1 ? 8 : 16; var v = new float[N * N]; float amp = 1; for (int o = 0; o < 5; o++) { var g = new float[f * f]; var r = new Random(c * 77 + o); for (int i = 0; i < g.Length; i++) g[i] = r.NextSingle() * 2 - 1; for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) { float X = (float)x * f / N, Y = (float)y * f / N; int xi = (int)X, yi = (int)Y; X -= xi; Y -= yi; X = X * X * (3 - 2 * X); Y = Y * Y * (3 - 2 * Y); float G(int a, int b) => g[(b % f) * f + a % f]; v[y * N + x] += amp * Mathf.Lerp(Mathf.Lerp(G(xi, yi), G(xi + 1, yi), X), Mathf.Lerp(G(xi, yi + 1), G(xi + 1, yi + 1), X), Y); } amp *= .52f; f *= 2; if (f > N) break; } var s = v.ToArray(); Array.Sort(s); float lo = s[s.Length / 100], hi = s[s.Length * 99 / 100]; for (int i = 0; i < v.Length; i++) d[i * 3 + c] = (byte)(Math.Clamp((v[i] - lo) / (hi - lo), 0, 1) * 255); }
         var im = Image.CreateFromData(N, N, false, Image.Format.Rgb8, d); im.GenerateMipmaps(); return ImageTexture.CreateFromImage(im);
     }
+    /// <summary>Tiling 3D billow noise for the clouds: R broad billows, G fine ones.</summary>
+    public static ImageTexture3D MakeBillows()
+    {
+        const int N = 64; var a = new float[N * N * N]; var b = new float[N * N * N]; void Add(float[] o, int f, float amp, int seed)
+        {
+            var r = new Random(seed); var p = new Vector3[f * f * f]; for (int i = 0; i < p.Length; i++) p[i] = new(r.NextSingle(), r.NextSingle(), r.NextSingle());
+            Parallel.For(0, N, z => { for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) { var q = new Vector3(x, y, z) * f / N; int X = (int)q.X, Y = (int)q.Y, Z = (int)q.Z; float m = 9; for (int k = -1; k < 2; k++) for (int j = -1; j < 2; j++) for (int i = -1; i < 2; i++) { var c = new Vector3(X + i, Y + j, Z + k) + p[((Z + k + f) % f * f + (Y + j + f) % f) * f + (X + i + f) % f]; m = Math.Min(m, c.DistanceSquaredTo(q)); } o[(z * N + y) * N + x] += amp * (1 - Math.Min(1, MathF.Sqrt(m))); } });
+        }
+        Add(a, 3, .55f, 1); Add(a, 6, .30f, 2); Add(a, 11, .15f, 3); Add(b, 5, .6f, 4); Add(b, 10, .4f, 5); void Norm(float[] v) { float lo = v.Min(), hi = v.Max(); for (int i = 0; i < v.Length; i++) v[i] = (v[i] - lo) / (hi - lo); } Norm(a); Norm(b);
+        var im = new Godot.Collections.Array<Image>(); for (int z = 0; z < N; z++) { var d = new byte[N * N * 2]; for (int i = 0; i < N * N; i++) { d[i * 2] = (byte)(a[z * N * N + i] * 255); d[i * 2 + 1] = (byte)(b[z * N * N + i] * 255); } im.Add(Image.CreateFromData(N, N, false, Image.Format.Rg8, d)); } var t = new ImageTexture3D(); t.Create(Image.Format.Rg8, N, N, N, false, im); return t;
+    }
     static ImageTexture MakeWaves()
     {
         const int N = 256; var h = new float[N * N]; var r = new Random(5); for (int k = 0; k < 70; k++) { float len = 2 + 17 * r.NextSingle(); double a = r.NextDouble() * 6.28; int kx = (int)Math.Round(Math.Cos(a) * len), ky = (int)Math.Round(Math.Sin(a) * len); float amp = 1 / (1 + MathF.Sqrt(kx * kx + ky * ky)), ph = r.NextSingle() * 6.28f; for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) { float s = MathF.Sin((kx * x + ky * y) * 6.2831f / N + ph); h[y * N + x] += amp * (1 - MathF.Abs(s)) * 1.6f + amp * s * .5f; } }
