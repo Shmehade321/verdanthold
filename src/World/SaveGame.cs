@@ -3,13 +3,18 @@ namespace Verdanthold;
 
 public sealed class WorldInfo { public string Name { get; set; } = "New world"; public int Seed { get; set; } public bool Flat { get; set; } public bool Structures { get; set; } = true; public float X { get; set; } public float Y { get; set; } public float Z { get; set; } public float Yaw { get; set; } public float Pitch { get; set; } public float Hour { get; set; } = 9.2f; public bool Fly { get; set; } public bool Started { get; set; } public bool NoGrowth { get; set; } public bool NoAnimals { get; set; } public string[] Hotbar { get; set; } public int Slot { get; set; } public string LastPlayed { get; set; } = ""; public float SpawnX { get; set; } public float SpawnY { get; set; } public float SpawnZ { get; set; } public double Minutes { get; set; } public int Placed { get; set; } public int Broken { get; set; } public string[] Pack { get; set; } public string[] Things { get; set; } public string Map { get; set; } public float Rain { get; set; } public bool FreezeTime { get; set; } }
 
+/// <summary>How the game's own JSON files are read and written, worked out while compiling: phones cannot look types up at run time.</summary>
+[System.Text.Json.Serialization.JsonSourceGenerationOptions(WriteIndented = true)]
+[System.Text.Json.Serialization.JsonSerializable(typeof(WorldInfo))] [System.Text.Json.Serialization.JsonSerializable(typeof(SettingsData))] [System.Text.Json.Serialization.JsonSerializable(typeof(UpdateInfo))]
+public sealed partial class JsonTypes : System.Text.Json.Serialization.JsonSerializerContext { }
+
 /// <summary>A world on disk: one JSON file plus one compressed file per column that was changed. Untouched land is generated again from the seed.</summary>
 public sealed class SaveGame
 {
     public readonly string Dir; public WorldInfo Info; public Action<Vector3I> Found; const int Version = 1; readonly object[] locks = Enumerable.Range(0, 32).Select(_ => new object()).ToArray();
     public static string Root => ProjectSettings.GlobalizePath("user://worlds");
-    public SaveGame(string dir) { Dir = dir; System.IO.Directory.CreateDirectory(dir + "/c"); var f = dir + "/world.json"; try { if (System.IO.File.Exists(f)) Info = JsonSerializer.Deserialize<WorldInfo>(System.IO.File.ReadAllText(f)); } catch (Exception e) { GD.PrintErr("world.json: ", e.Message); if (System.IO.File.Exists(f + ".bak")) try { Info = JsonSerializer.Deserialize<WorldInfo>(System.IO.File.ReadAllText(f + ".bak")); } catch { } } Info ??= new(); }
-    public void SaveInfo() { Info.LastPlayed = DateTime.Now.ToString("s"); var f = Dir + "/world.json"; var t = f + ".tmp"; System.IO.File.WriteAllText(t, JsonSerializer.Serialize(Info, new JsonSerializerOptions { WriteIndented = true })); if (System.IO.File.Exists(f)) System.IO.File.Copy(f, f + ".bak", true); System.IO.File.Move(t, f, true); }
+    public SaveGame(string dir) { Dir = dir; System.IO.Directory.CreateDirectory(dir + "/c"); var f = dir + "/world.json"; try { if (System.IO.File.Exists(f)) Info = JsonSerializer.Deserialize(System.IO.File.ReadAllText(f), JsonTypes.Default.WorldInfo); } catch (Exception e) { GD.PrintErr("world.json: ", e.Message); if (System.IO.File.Exists(f + ".bak")) try { Info = JsonSerializer.Deserialize(System.IO.File.ReadAllText(f + ".bak"), JsonTypes.Default.WorldInfo); } catch { } } Info ??= new(); }
+    public void SaveInfo() { Info.LastPlayed = DateTime.Now.ToString("s"); var f = Dir + "/world.json"; var t = f + ".tmp"; System.IO.File.WriteAllText(t, JsonSerializer.Serialize(Info, JsonTypes.Default.WorldInfo)); if (System.IO.File.Exists(f)) System.IO.File.Copy(f, f + ".bak", true); System.IO.File.Move(t, f, true); }
     string PathOf(Column c) => $"{Dir}/c/{c.X}.{c.Z}.vc"; object Lk(Column c) => locks[(c.X * 7 + c.Z & 31)];
     public void SaveColumn(Column c)
     {
@@ -32,5 +37,5 @@ public sealed class SaveGame
         }
         catch (Exception e) { GD.PrintErr($"Column {c.X},{c.Z} could not be read and will be generated again: {e.Message}"); try { System.IO.File.Move(p, p + ".broken", true); } catch { } c.Furn.Clear(); c.Data.Clear(); return false; }
     }
-    public static List<(string dir, WorldInfo info)> List() { var l = new List<(string, WorldInfo)>(); System.IO.Directory.CreateDirectory(Root); foreach (var d in System.IO.Directory.GetDirectories(Root)) { try { if (System.IO.File.Exists(d + "/world.json")) l.Add((d, JsonSerializer.Deserialize<WorldInfo>(System.IO.File.ReadAllText(d + "/world.json")))); } catch (Exception e) { GD.PrintErr(d, " ", e.Message); } } l.Sort((a, b) => string.CompareOrdinal(b.Item2.LastPlayed, a.Item2.LastPlayed)); return l; }
+    public static List<(string dir, WorldInfo info)> List() { var l = new List<(string, WorldInfo)>(); System.IO.Directory.CreateDirectory(Root); foreach (var d in System.IO.Directory.GetDirectories(Root)) { try { if (System.IO.File.Exists(d + "/world.json")) l.Add((d, JsonSerializer.Deserialize(System.IO.File.ReadAllText(d + "/world.json"), JsonTypes.Default.WorldInfo))); } catch (Exception e) { GD.PrintErr(d, " ", e.Message); } } l.Sort((a, b) => string.CompareOrdinal(b.Item2.LastPlayed, a.Item2.LastPlayed)); return l; }
 }

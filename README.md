@@ -120,6 +120,20 @@ pwsh tools\build.ps1
 
 The game is then in `build\game`. `pwsh tools\test.ps1` runs the automatic checks, the same ones that every pull request has to pass.
 
+### On a Mac, for Mac, iPhone and Android
+
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download).
+
+```bash
+tools/mac.sh setup
+```
+
+```bash
+tools/mac.sh mac
+```
+
+The game is then `build/mac/Verdanthold.app`. `tools/mac.sh test` runs the automatic checks. `tools/mac.sh ios` makes an Xcode project for iPhone and iPad, and `tools/mac.sh android` makes an APK. Both need more tools, which the top of [mac.sh](tools/mac.sh) lists. These versions are new and have no ready download yet.
+
 The materials and models are not in this repository. `setup.ps1` downloads them finished. How they are made from their sources is described in [Design](docs/DESIGN.md#assets), and how a version reaches players in [Releases](docs/RELEASING.md).
 
 ## Licence

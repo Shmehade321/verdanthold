@@ -134,12 +134,21 @@ Speeds at 1600 x 900 on the final build, in average frames per second:
 | RTX 3050 Laptop, High | 80 | 63 | 65 | 65 |
 | Intel Iris Xe, Low | 87 | 74 | 92 | 94 |
 
-The Intel run had one pause of a quarter second while flying. The method and the review scores are in [IMPROVEMENT.md](IMPROVEMENT.md). The last review gave 73 out of 100.
+On a Mac with an M4 Max, at 3456 x 1990 with each level's own render scale:
+
+| Level | Standing | Turning | Walking |
+|---|---|---|---|
+| Ultra | 94 | 83 | 96 |
+| High | 119 | 119 | 120 |
+| Medium | 120 | 120 | 120 |
+
+That screen shows at most 120 frames per second. The Intel run had one pause of a quarter second while flying. The method and the review scores are in [IMPROVEMENT.md](IMPROVEMENT.md). The last review gave 73 out of 100.
 
 ## Known limits
 
 - People and animals look simple next to the materials.
 - Village houses share a few floor plans.
 - Snowy firs look rough up close.
-- Windows only.
+- Only Windows has a ready download. The Mac, iPhone and Android versions have to be built from the source.
+- The iPhone and Android versions have not been measured on a real phone.
 - The program is not signed, so Windows or an antivirus may ask before the first start.
