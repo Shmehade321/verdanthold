@@ -86,3 +86,21 @@ It is built on a Mac from the commit on `main` and published by hand, after the 
 2. Look through the app for private details: `grep -rlai "$(id -un)" build/mac/Verdanthold.app` must print nothing. It is signed without an identity, so it carries no name.
 3. Pack it with `ditto -c -k --keepParent build/mac/Verdanthold.app build/Verdanthold-Mac-1.0.3.zip`.
 4. Publish it as a **pre-release** with the tag `mac-` and the version. The Windows updater reads the latest release, so a Mac release must never be marked as latest, and its tag must not start with `v`.
+
+## The Android version
+
+It is built on the same Mac from the commit on `main`. A phone takes an update only if the same key signed it, so every version needs the same key.
+
+The key is `.tools/signing/android.p12`, which Git ignores. Its password is in that Mac's keychain, under the name `Verdanthold Android signing key`. **Keep a backup of both, in two different places.** Without them no installed game can be updated, and players would have to remove the app, which deletes their worlds. Never publish either one.
+
+1. Raise `version/code` for Android in `export_presets.cfg` by one. Android refuses a lower number than the installed one. This goes into the pull request that raises `config/version`.
+2. Build it with the key. `JAVA_HOME` and `ANDROID_HOME` have to be set as well, see the top of [mac.sh](../tools/mac.sh):
+
+```bash
+GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$PWD/.tools/signing/android.p12" GODOT_ANDROID_KEYSTORE_RELEASE_USER=verdanthold \
+GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$(security find-generic-password -s 'Verdanthold Android signing key' -w)" tools/mac.sh android
+```
+
+3. Check it with `$ANDROID_HOME/build-tools/36.1.0/apksigner verify --print-certs build/android/Verdanthold.apk`. The SHA-256 of the certificate must be `d4980ff18414c85a7e7c4da14f59480c1c8e2d8ec643c46f1508a8138cd6175f`, and its name only `CN=Shmehade321`.
+4. Install it over the last version, on a phone or in the emulator, and open an old world. The desktop checks do not find faults that only Android has.
+5. Name the file `Verdanthold-Android-` and the version, and publish it as a **pre-release** with the tag `android-` and the version, for the same reason as the Mac version.

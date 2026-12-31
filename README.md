@@ -2,7 +2,7 @@
 
 ![Verdanthold title screen over a village in autumn](docs/images/title.jpg)
 
-A creative building game for Windows and Mac, with iPhone and Android versions in the making. Break and place blocks in an endless world, build houses out of real materials, and furnish them with scanned furniture. There is no health, hunger or damage.
+A creative building game for Windows, Mac and Android, with an iPhone version in the making. Break and place blocks in an endless world, build houses out of real materials, and furnish them with scanned furniture. There is no health, hunger or damage.
 
 | Guide | What it covers |
 |---|---|
@@ -84,6 +84,13 @@ When a new version is out, the start screen shows an **Update** button. Nothing 
 
 It needs about 900 MB of disk space. It was tried on a Mac with Apple's own chip. The app is not notarized by Apple, so macOS stops the first start. Check that you downloaded it from this page, then choose **Open Anyway** under **System Settings, Privacy & Security**. The Mac version does not look for updates by itself, so check the releases page now and then.
 
+### Android
+
+1. On your phone, download **Verdanthold-Android** from the [Android release](https://github.com/Shmehade321/verdanthold/releases/tag/android-1.0.3).
+2. Open the file. Android asks you to allow installing apps from your browser or file app first.
+
+It needs Android 10 or newer, a 64-bit ARM phone with Vulkan, and about 800 MB of free space. So far it was tried only in Android's emulator, not on a real phone. In some countries Android asks for extra steps and a day's wait before it installs an app whose developer is not registered with Google, and this one is not. The Android version does not look for updates by itself. Install a newer version over the old one, because removing the app deletes its worlds.
+
 ### First start
 
 The first start picks a graphics level for your machine. Change it under **Esc, Settings**. Worlds, blueprints and settings are kept in `%APPDATA%\Verdanthold`, or on a Mac in `~/Library/Application Support/Verdanthold`. Screenshots go to the `Verdanthold` folder inside your pictures folder.
@@ -160,7 +167,7 @@ tools/mac.sh mac
 
 The game is then `build/mac/Verdanthold.app`. `tools/mac.sh test` runs the automatic checks. `tools/mac.sh ios` makes an Xcode project for iPhone and iPad, and `tools/mac.sh android` makes an APK. Both need more tools, which the top of [mac.sh](tools/mac.sh) lists.
 
-Without a key of your own, the APK is signed with a test key that exists only in your copy of the project. A phone takes an update only if the same key signed it, and removing the app deletes its worlds.
+Without a key of your own, the APK is signed with a test key that exists only in your copy of the project. A phone takes an update only if the same key signed it, so your own APK cannot replace the published one.
 
 The materials and models are not in this repository. `setup.ps1` downloads them finished. How they are made from their sources is described in [Design](docs/DESIGN.md#assets), and how a version reaches players in [Releases](docs/RELEASING.md).
 

@@ -124,7 +124,7 @@ Cows, sheep, pigs, chickens, horses, deer, foxes, rabbits, dogs, cats, birds, fi
 
 ## Getting it and staying up to date
 
-Players download one installer. It needs no administrator rights and adds the game to the Start menu. When a new version is out, the start screen shows an **Update** button with what changed. The player decides when to install it. Worlds and settings are kept through updates and after removing the game. The Mac version is a zip file with the app in it.
+Players download one installer. It needs no administrator rights and adds the game to the Start menu. When a new version is out, the start screen shows an **Update** button with what changed. The player decides when to install it. Worlds and settings are kept through updates and after removing the game. The Mac version is a zip file with the app in it, and the Android version is an APK file.
 
 ## Quality
 
@@ -150,7 +150,7 @@ That screen shows at most 120 frames per second. The Intel run had one pause of 
 - People and animals look simple next to the materials.
 - Village houses share a few floor plans.
 - Snowy firs look rough up close.
-- Windows and Mac have a ready download. The iPhone and Android versions have to be built from the source.
-- The Mac version is not notarized by Apple and does not look for updates by itself.
-- The iPhone and Android versions have not been measured on a real phone.
+- Windows, Mac and Android have a ready download. The iPhone version has to be built from the source.
+- The Mac version is not notarized by Apple. The Mac and Android versions do not look for updates by themselves.
+- The iPhone and Android versions have not been tried on a real phone.
 - The program is not signed, so Windows or an antivirus may ask before the first start.
