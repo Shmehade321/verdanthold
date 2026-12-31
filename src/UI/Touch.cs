@@ -85,6 +85,8 @@ public sealed partial class Touch : Control
         bool hold = id is "jump" or "sneak" or "break" or "place"; if (hold) Keys.Fake(id, true); if (!G.Photo && id != "sneak") G.Act(id); if (id is "view" or "photo" or "chat") more = false;
     }
     void Drop(int i) { if (!fingers.Remove(i, out var f)) return; if (f.Move) { Stick = Vector2.Zero; Keys.Fake("sprint", false); } if (f.Id is "jump" or "sneak" or "break" or "place" && !fingers.Values.Any(o => o.Id == f.Id)) Keys.Fake(f.Id, false); }
+    /// <summary>Whether this is a new press of the phone's Back button. Android tells every node about a press twice in one frame.</summary>
+    public static bool Back(ref ulong last) { var now = Engine.GetProcessFrames(); if (now == last) return false; last = now; return true; }
     void DropAll() { foreach (var i in fingers.Keys.ToArray()) Drop(i); }
     public override void _Process(double dt)
     {
