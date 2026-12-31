@@ -124,7 +124,9 @@ Cows, sheep, pigs, chickens, horses, deer, foxes, rabbits, dogs, cats, birds, fi
 
 ## Getting it and staying up to date
 
-Players download one installer. It needs no administrator rights and adds the game to the Start menu. When a new version is out, the start screen shows an **Update** button with what changed. The player decides when to install it. Worlds and settings are kept through updates and after removing the game. The Mac version is a zip file with the app in it, and the Android version is an APK file.
+On Windows, players download one installer. It needs no administrator rights and adds the game to the Start menu. When a new version is out, the start screen shows an **Update** button with what changed. The player decides when to install it. Worlds and settings are kept through updates and after removing the game.
+
+The Mac version is a zip file with the app in it, and the Android version is an APK file. Neither looks for updates by itself. Installing a newer version over the old one keeps the worlds. On Android, removing the app deletes them.
 
 ## Quality
 

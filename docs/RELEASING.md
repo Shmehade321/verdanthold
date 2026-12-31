@@ -101,6 +101,6 @@ GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$PWD/.tools/signing/android.p12" GODOT_ANDR
 GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$(security find-generic-password -s 'Verdanthold Android signing key' -w)" tools/mac.sh android
 ```
 
-3. Check it with `$ANDROID_HOME/build-tools/36.1.0/apksigner verify --print-certs build/android/Verdanthold.apk`. The SHA-256 of the certificate must be `d4980ff18414c85a7e7c4da14f59480c1c8e2d8ec643c46f1508a8138cd6175f`, and its name only `CN=Shmehade321`.
+3. Check it with `"$ANDROID_HOME/build-tools/36.1.0/apksigner" verify --print-certs build/android/Verdanthold.apk`. The SHA-256 of the certificate must be `d4980ff18414c85a7e7c4da14f59480c1c8e2d8ec643c46f1508a8138cd6175f`, and its name only `CN=Shmehade321`.
 4. Install it over the last version, on a phone or in the emulator, and open an old world. The desktop checks do not find faults that only Android has.
 5. Name the file `Verdanthold-Android-` and the version, and publish it as a **pre-release** with the tag `android-` and the version, for the same reason as the Mac version.
