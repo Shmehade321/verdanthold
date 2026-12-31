@@ -4,7 +4,7 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\env.ps1"
 Build-Code
 # 'leave' closes the world, so only groups that need none may come after it
-$parts = 'move,nature,signals,fluids', 'shapes,furniture,edit,save', 'build,ride,screens,commands,leave,update', 'facing'
+$parts = 'move,nature,signals,fluids', 'shapes,furniture,edit,save', 'build,ride,screens,commands,leave,update', 'facing,touch'
 $known = [regex]::Matches([IO.File]::ReadAllText("$root\src\Dev\ProbeTests.cs"), 'await T\("(\w+)"') | ForEach-Object { $_.Groups[1].Value }
 $asked = $parts | ForEach-Object { $_.Split(',') }
 $differ = Compare-Object $known $asked

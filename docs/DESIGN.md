@@ -153,7 +153,7 @@ Packs, models and icons are made from the downloads and are not in the repositor
 
 ## Checks
 
-`src/Dev/ProbeTests.cs` plays the game and checks it in 15 groups: moving, building, shapes, furniture, signals, fluids, nature, builder tools, saving, riding, screens, commands, leaving a world, updates and the way placed things face. `pwsh tools\test.ps1` runs all of them without a window in a minute or two, and GitHub does the same for every pull request. A single run starts the game with `--probe` and a list of steps:
+`src/Dev/ProbeTests.cs` plays the game and checks it in 16 groups: moving, building, shapes, furniture, signals, fluids, nature, builder tools, saving, riding, screens, commands, leaving a world, updates, the way placed things face, and touch. `pwsh tools\test.ps1` runs all of them without a window in a minute or two, and GitHub does the same for every pull request. A single run starts the game with `--probe` and a list of steps:
 
 ```powershell
 Godot_v4.8-stable_mono_win64_console.exe --path . --windowed -- "--probe=new:7,flat;tests:build"

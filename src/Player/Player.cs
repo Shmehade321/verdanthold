@@ -40,7 +40,7 @@ public sealed partial class Player : Node3D
     public void TapForward() { if (now - lastW < .28) Sprint = true; lastW = now; }
     public void Tick(float dt, bool control)
     {
-        now += dt; Vector2 mv = control ? new(Keys.Axis("right", "left"), Keys.Axis("forward", "back")) : Vector2.Zero; if (mv.LengthSquared() > 1) mv = mv.Normalized(); bool jump = control && Keys.Down("jump"), sneak = control && Keys.Down("sneak");
+        now += dt; Vector2 mv = control ? new Vector2(Keys.Axis("right", "left"), Keys.Axis("forward", "back")) + Touch.Stick : Vector2.Zero; if (mv.LengthSquared() > 1) mv = mv.Normalized(); bool jump = control && Keys.Down("jump"), sneak = control && Keys.Down("sneak");
         if (Seat is { } st) { Position = st; Vel = Vector3.Zero; eye = Mathf.Lerp(eye, 1.05f, dt * 8); if (jump || sneak || mv != Vector2.Zero) { Seat = null; Position = st + new Vector3(0, .45f, 0); FreeStuck(); } UpdateCam(dt, 0); return; }
         if (Riding != null) { Riding.Control(mv, jump, Yaw, dt); Position = Riding.SeatPos; Vel = Riding.Vel; eye = Mathf.Lerp(eye, 1.1f, dt * 8); if (sneak) { var r = Riding; Riding = null; r.Rider = null; Position = r.Position + new Vector3(0, .8f, 0); FreeStuck(); } UpdateCam(dt, 0); return; }
         if (!Locked && !W.Loaded(Mathf.FloorToInt(Position.X), Mathf.FloorToInt(Position.Z))) { UpdateCam(dt, 0); return; }
