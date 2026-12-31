@@ -16,7 +16,7 @@ Barlow and Barlow Condensed by The Barlow Project Authors, SIL Open Font License
 Sounds and music were made for this game by tools/make_audio.py.
 Verdanthold is not affiliated with Mojang or Microsoft and contains none of their assets.
 
-The full licence texts follow.
+The full licence texts follow. The libraries inside Godot and .NET, with their licences, are listed in LIBRARIES.txt.
 
 ------------------------------------------------------------------------
 Barlow and Barlow Condensed

@@ -6,9 +6,13 @@ public static class ArtPack
 {
     public static readonly string[] Folders = { "icons", "models", "packs" };
     /// <summary>Phones carry the art inside the app. A Mac app keeps it in Resources, and Windows next to the program.</summary>
-    static string Place => OS.HasFeature("mobile") ? "res://Art.pck" : System.IO.Path.Combine(Updater.GameDir, "../Resources/Art.pck") is var mac && OperatingSystem.IsMacOS() && System.IO.File.Exists(mac) ? mac : System.IO.Path.Combine(Updater.GameDir, "Art.pck");
+    static string Place()
+    {
+        if (OS.HasFeature("mobile")) return "res://Art.pck"; var mac = System.IO.Path.Combine(Updater.GameDir, "../Resources/Art.pck");
+        return OperatingSystem.IsMacOS() && System.IO.File.Exists(mac) ? mac : System.IO.Path.Combine(Updater.GameDir, "Art.pck");
+    }
     /// <summary>Opens the art. From the source folder it is already there.</summary>
-    public static bool Load() => FileAccess.FileExists("res://assets/packs/block_a.bin") || ProjectSettings.LoadResourcePack(Place, false) && FileAccess.FileExists("res://assets/packs/block_a.bin");
+    public static bool Load() => FileAccess.FileExists("res://assets/packs/block_a.bin") || ProjectSettings.LoadResourcePack(Place(), false) && FileAccess.FileExists("res://assets/packs/block_a.bin");
     /// <summary>Writes the art file. The order is fixed, so the same art always gives the same file.</summary>
     public static void Write(string to)
     {

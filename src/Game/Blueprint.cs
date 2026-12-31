@@ -80,5 +80,5 @@ public sealed partial class Edit
         }
         catch (Exception e) { g.Hud.Toast("That blueprint could not be opened: " + e.Message); return false; }
     }
-    public static void Delete(string name) { var p = $"{Folder}/{Clean(name)}.vbp"; if (System.IO.File.Exists(p)) OS.MoveToTrash(p); }
+    public static void Delete(string name) { var p = $"{Folder}/{Clean(name)}.vbp"; if (System.IO.File.Exists(p)) SaveGame.Trash(p); }
 }

@@ -88,7 +88,7 @@ case ${1:-} in
     test) checks ;;
     mac)
         code; app=build/mac/Verdanthold.app; export_to macOS $app $app/Contents/MacOS/Verdanthold
-        cp -c "$dl/Art.pck" $app/Contents/Resources/; cp LICENSE THIRD_PARTY.txt $app/Contents/Resources/
+        cp -c "$dl/Art.pck" $app/Contents/Resources/; cp LICENSE THIRD_PARTY.txt LIBRARIES.txt $app/Contents/Resources/
         codesign --force --sign - --options runtime --entitlements tools/mac.entitlements $app; codesign --verify --deep --strict $app; du -sh $app ;;
     ios) code; phone_art; export_to iOS build/ios/Verdanthold.xcodeproj build/ios/Verdanthold.xcodeproj/project.pbxproj; echo build/ios/Verdanthold.xcodeproj ;;
     android) code; android_project; phone_art; export_to Android build/android/Verdanthold.apk build/android/Verdanthold.apk; du -sh build/android/Verdanthold.apk ;;

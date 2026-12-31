@@ -6,8 +6,8 @@ public sealed partial class Touch : Control
 {
     /// <summary>True on phones and tablets. Start with --touch to try it with a mouse on a computer.</summary>
     public static bool On; public static Vector2 Stick;
-    public Game G; bool more; double t; Rect2 safe;
-    sealed class Finger { public string Id; public bool Move, Look, Held; public Vector2 From, At; public double Since; public float Far; }
+    public Game G; bool more; double t, safeAt; Rect2 safe; Vector2 safeSize; int drawn;
+    sealed class Finger { public string Id; public bool Move, Look; public Vector2 From, At; public double Since; public float Far; }
     readonly Dictionary<int, Finger> fingers = new(); const float Ring = 62, Hold = .32f, Slip = 14;
     // icons on a 24 x 24 grid: points of a line, lines split by |
     static readonly Dictionary<string, Vector2[][]> icons = new()
@@ -23,7 +23,7 @@ public sealed partial class Touch : Control
     /// <summary>Puts help that speaks of a mouse into words for a touch screen.</summary>
     public static string Words(string s)
     {
-        if (!On || s == null) return s; foreach (var (a, b) in new[] { ("Click to pick up. Shift+click or right click sends to the hotbar. 1 to 9 puts the item under the mouse in that slot.", "Tap an item to pick it up, then tap a slot. Tap it twice to send it to the hotbar."), ("Drag to move, wheel to zoom, right click to travel there", "Drag to move the map"), ("   right click to travel there", ""), (", Esc leaves", ""), (", Esc stops", ", Build stops"), ("Left click", "Break"), ("left click", "Break"), ("Right click", "Place"), ("right click", "Place"), ("Hold sneak", "Hold Down") }) s = s.Replace(a, b); return s;
+        if (!On || s == null) return s; foreach (var (a, b) in new[] { (", Esc leaves", ""), (", Esc stops", ", Build stops"), ("Left click", "Break"), ("left click", "Break"), ("Right click", "Place"), ("right click", "Place"), ("Hold sneak", "Hold Down") }) s = s.Replace(a, b); return s;
     }
     /// <summary>Makes a page fit a small screen by drawing it smaller, never larger.</summary>
     public static void Fit(Control page, Vector2 room)
@@ -58,7 +58,7 @@ public sealed partial class Touch : Control
     public (string id, Vector2 at, float r)[] Circles() => Buttons().ToArray();
     public Vector2 Where(string id) => Buttons().First(b => b.id == id).at;
     /// <summary>Where the hotbar is drawn.</summary>
-    public Rect2 Bar() { const int C = Hud.Cell; return new(Size.X / 2 - C * 4.5f, safe.End.Y - C - 16, C * 9, C); }
+    public Rect2 Bar() => Hud.Bar(Size.X, safe);
     /// <summary>The line that the stick and the buttons stand on: the bottom of the screen, or the top of the hotbar where there is no room beside it.</summary>
     float Base => safe.End.X - 207 < Bar().End.X + 75 || safe.Position.X + 120 + Ring > Bar().Position.X - 6 ? Bar().Position.Y - 6 : safe.End.Y;
     string Hit(Vector2 p) { string id = null; float best = 1e9f; foreach (var (i, at, r) in Buttons()) { float d = at.DistanceTo(p); if (d < r + 7 && d < best) { best = d; id = i; } } return id; }
@@ -77,27 +77,28 @@ public sealed partial class Touch : Control
             var p = Here(d.Position); var by = p - f.At; f.At = p; f.Far = Math.Max(f.Far, p.DistanceTo(f.From)); GetViewport().SetInputAsHandled();
             if (f.Move) { var v = (p - f.From) / Ring; Stick = v.LengthSquared() > 1 ? v.Normalized() : v.Length() < .12f ? Vector2.Zero : v; Stick.Y = -Stick.Y; Keys.Fake("sprint", v.Y < -1.35f && Math.Abs(v.X) < 1.2f); } else if (f.Id != "" && (f.Look || f.Far > Slip)) G.LookBy(by * 1.9f);
         }
-        else if (e is InputEventScreenTouch { Pressed: false } s && fingers.TryGetValue(s.Index, out var g)) { bool tap = g.Look && !g.Held && g.Far < Slip && t - g.Since < Hold && Active && !s.Canceled; Drop(s.Index); if (tap && !G.Photo) G.Act("place"); GetViewport().SetInputAsHandled(); }
+        else if (e is InputEventScreenTouch { Pressed: false } s && fingers.TryGetValue(s.Index, out var g)) { bool tap = g.Look && g.Id == null && g.Far < Slip && t - g.Since < Hold && Active && !s.Canceled; Drop(s.Index); if (tap && !G.Photo) G.Act("place"); GetViewport().SetInputAsHandled(); }
     }
     void Press(string id)
     {
         if (id == "more") { more = !more; return; } if (id == "menu") { G.Hud.OpenPause(); return; } if (id == "shot") { G.Screenshot(); return; } if (id == "leave") { G.SetPhoto(false); return; }
         bool hold = id is "jump" or "sneak" or "break" or "place"; if (hold) Keys.Fake(id, true); if (!G.Photo && id != "sneak") G.Act(id); if (id is "view" or "photo" or "chat") more = false;
     }
-    void Drop(int i) { if (!fingers.Remove(i, out var f)) return; if (f.Move) { Stick = Vector2.Zero; Keys.Fake("sprint", false); } var k = f.Held ? "break" : f.Id; if (k is "jump" or "sneak" or "break" or "place" && !fingers.Values.Any(o => o.Id == k || o.Held && k == "break")) Keys.Fake(k, false); }
+    void Drop(int i) { if (!fingers.Remove(i, out var f)) return; if (f.Move) { Stick = Vector2.Zero; Keys.Fake("sprint", false); } if (f.Id is "jump" or "sneak" or "break" or "place" && !fingers.Values.Any(o => o.Id == f.Id)) Keys.Fake(f.Id, false); }
+    void DropAll() { foreach (var i in fingers.Keys.ToArray()) Drop(i); }
     public override void _Process(double dt)
     {
-        t += dt; Visible = Active; safe = Safe(this); if (!Active) { foreach (var i in fingers.Keys.ToArray()) Drop(i); return; }
-        if (!G.Photo) foreach (var f in fingers.Values) if (f.Look && !f.Held && f.Far < Slip && t - f.Since > Hold) { f.Held = true; Input.VibrateHandheld(18); Keys.Fake("break", true); G.Act("break"); break; }
-        QueueRedraw();
+        t += dt; Visible = Active; if (t >= safeAt || Size != safeSize) { safeAt = t + .5; safeSize = Size; safe = Safe(this); } if (!Active) { DropAll(); return; }
+        if (!G.Photo) foreach (var f in fingers.Values) if (f.Look && f.Id == null && f.Far < Slip && t - f.Since > Hold) { f.Id = "break"; Input.VibrateHandheld(18); Keys.Fake("break", true); G.Act("break"); break; }
+        var h = new HashCode(); h.Add(Stick); h.Add(Size); h.Add(G.Hud.Clean); h.Add(G.Edit.Mode); foreach (var b in Buttons()) h.Add(b); foreach (var f in fingers.Values) { h.Add(f.Id); h.Add(f.Move); h.Add(f.From); } if (h.ToHashCode() is var now && now != drawn) { drawn = now; QueueRedraw(); }
     }
-    public override void _ExitTree() { foreach (var i in fingers.Keys.ToArray()) Drop(i); }
+    public override void _ExitTree() => DropAll();
     public override void _Draw()
     {
         if (!Active || G.Hud.Clean) return; var mv = fingers.Values.FirstOrDefault(f => f.Move); var c = mv?.From ?? new Vector2(safe.Position.X + 120, (G.Photo ? safe.End.Y : Base) - 116); float a = mv != null ? .5f : .22f; DrawCircle(c, Ring, new(.04f, .055f, .045f, a * .7f)); DrawArc(c, Ring, 0, Mathf.Tau, 48, new(1, 1, 1, a), 1.6f, true); DrawCircle(c + new Vector2(Stick.X, -Stick.Y) * Ring * .72f, 25, new(Ui.Ink.R, Ui.Ink.G, Ui.Ink.B, a + .1f), true, -1, true);
         foreach (var (id, at, r) in Buttons())
         {
-            bool on = fingers.Values.Any(f => f.Id == id) || id == "more" && more || id == "tool" && G.Edit.Mode || id == "break" && fingers.Values.Any(f => f.Held); DrawCircle(at, r, on ? new(.30f, .27f, .14f, .85f) : new(.04f, .055f, .045f, .52f), true, -1, true); DrawArc(at, r, 0, Mathf.Tau, 40, on ? Ui.Accent : new(1, 1, 1, .26f), 1.5f, true); float k = r * 1.05f / 24;
+            bool on = fingers.Values.Any(f => f.Id == id) || id == "more" && more || id == "tool" && G.Edit.Mode; DrawCircle(at, r, on ? new(.30f, .27f, .14f, .85f) : new(.04f, .055f, .045f, .52f), true, -1, true); DrawArc(at, r, 0, Mathf.Tau, 40, on ? Ui.Accent : new(1, 1, 1, .26f), 1.5f, true); float k = r * 1.05f / 24;
             foreach (var l in icons[id]) DrawPolyline(l.Select(q => at + (q - new Vector2(12, 12)) * k).ToArray(), on ? Ui.Accent : new(Ui.Ink.R, Ui.Ink.G, Ui.Ink.B, .92f), 2.1f, true);
         }
     }

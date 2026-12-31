@@ -37,5 +37,10 @@ public sealed class SaveGame
         }
         catch (Exception e) { GD.PrintErr($"Column {c.X},{c.Z} could not be read and will be generated again: {e.Message}"); try { System.IO.File.Move(p, p + ".broken", true); } catch { } c.Furn.Clear(); c.Data.Clear(); return false; }
     }
+    /// <summary>Moves a world or blueprint to the Recycle Bin. Phones have none, so there it is deleted.</summary>
+    public static void Trash(string path)
+    {
+        if (!OS.HasFeature("mobile")) OS.MoveToTrash(path); else if (System.IO.Directory.Exists(path)) System.IO.Directory.Delete(path, true); else System.IO.File.Delete(path);
+    }
     public static List<(string dir, WorldInfo info)> List() { var l = new List<(string, WorldInfo)>(); System.IO.Directory.CreateDirectory(Root); foreach (var d in System.IO.Directory.GetDirectories(Root)) { try { if (System.IO.File.Exists(d + "/world.json")) l.Add((d, JsonSerializer.Deserialize(System.IO.File.ReadAllText(d + "/world.json"), JsonTypes.Default.WorldInfo))); } catch (Exception e) { GD.PrintErr(d, " ", e.Message); } } l.Sort((a, b) => string.CompareOrdinal(b.Item2.LastPlayed, a.Item2.LastPlayed)); return l; }
 }

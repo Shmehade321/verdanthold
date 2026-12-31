@@ -2,7 +2,7 @@
 
 ![Verdanthold title screen over a village in autumn](docs/images/title.jpg)
 
-A creative building game for Windows. Break and place blocks in an endless world, build houses out of real materials, and furnish them with scanned furniture. There is no health, hunger or damage.
+A creative building game for Windows and Mac, with iPhone and Android versions in the making. Break and place blocks in an endless world, build houses out of real materials, and furnish them with scanned furniture. There is no health, hunger or damage.
 
 | Guide | What it covers |
 |---|---|
@@ -67,6 +67,8 @@ All pictures were taken in the game.
 
 ## Play
 
+### Windows
+
 1. Download **Verdanthold-Setup** from the [latest release](https://github.com/Shmehade321/verdanthold/releases/latest).
 2. Run it. It installs for your Windows account only and does not ask for administrator rights.
 3. Start Verdanthold from the Start menu.
@@ -75,11 +77,20 @@ It needs 64-bit Windows 10 or 11 and about 900 MB of disk space. The installer i
 
 When a new version is out, the start screen shows an **Update** button. Nothing is downloaded until you press it. You can turn the check off under **Settings, Game**. Remove the game under **Windows Settings, Apps**. Your worlds are kept in both cases.
 
-The first start picks a graphics level for your machine. Change it under **Esc, Settings**. Worlds, blueprints and settings are kept in `%APPDATA%\Verdanthold`. Screenshots go to `Pictures\Verdanthold`.
+### Mac
+
+1. Download **Verdanthold-Mac** from the [Mac release](https://github.com/Shmehade321/verdanthold/releases/tag/mac-1.0.3) and open the zip file.
+2. Move Verdanthold to your Applications folder and open it.
+
+It needs about 900 MB of disk space. It was tried on a Mac with Apple's own chip. The app is not notarized by Apple, so macOS stops the first start. Check that you downloaded it from this page, then choose **Open Anyway** under **System Settings, Privacy & Security**. The Mac version does not look for updates by itself, so check the releases page now and then.
+
+### First start
+
+The first start picks a graphics level for your machine. Change it under **Esc, Settings**. Worlds, blueprints and settings are kept in `%APPDATA%\Verdanthold`, or on a Mac in `~/Library/Application Support/Verdanthold`. Screenshots go to the `Verdanthold` folder inside your pictures folder.
 
 | Key | Does |
 |---|---|
-| W A S D, Space, Shift, Ctrl | walk, jump, sneak, sprint |
+| W A S D, Space, Shift, Ctrl | walk, jump, sneak, sprint. On a Mac, Option sprints |
 | Space twice | fly. Space rises, Shift sinks |
 | Left, right, middle mouse | break, place or use, pick |
 | 1 to 9, wheel | choose from the hotbar |
@@ -93,6 +104,15 @@ The first start picks a graphics level for your machine. Change it under **Esc, 
 | F1, F2, F3, F5, F11 | hide interface, screenshot, details, change view, fullscreen |
 
 The controls listed under **Settings, Keys** can all be changed.
+
+On a touch screen:
+
+| Touch | Does |
+|---|---|
+| Left thumb | walk, push far to run |
+| Drag | look around |
+| Tap, hold | place or use, break |
+| Buttons | jump and fly, menu, map, builder tools, undo, turn, pick, items |
 
 ## What is in it
 
@@ -138,7 +158,9 @@ tools/mac.sh setup
 tools/mac.sh mac
 ```
 
-The game is then `build/mac/Verdanthold.app`. `tools/mac.sh test` runs the automatic checks. `tools/mac.sh ios` makes an Xcode project for iPhone and iPad, and `tools/mac.sh android` makes an APK. Both need more tools, which the top of [mac.sh](tools/mac.sh) lists. These versions are new and have no ready download yet.
+The game is then `build/mac/Verdanthold.app`. `tools/mac.sh test` runs the automatic checks. `tools/mac.sh ios` makes an Xcode project for iPhone and iPad, and `tools/mac.sh android` makes an APK. Both need more tools, which the top of [mac.sh](tools/mac.sh) lists.
+
+Without a key of your own, the APK is signed with a test key that exists only in your copy of the project. A phone takes an update only if the same key signed it, and removing the app deletes its worlds.
 
 The materials and models are not in this repository. `setup.ps1` downloads them finished. How they are made from their sources is described in [Design](docs/DESIGN.md#assets), and how a version reaches players in [Releases](docs/RELEASING.md).
 
@@ -148,6 +170,6 @@ Copyright (C) 2026 Shmehade321.
 
 Verdanthold is free software. You can use, share and change it under the [GNU General Public License, version 3](LICENSE) or, at your option, any later version. If you distribute it or a changed version, you must keep the copyright notices, use the same licence, and make your source code available. It comes without any warranty.
 
-The engine, fonts, materials and models are the work of others and keep their own licences, listed in [THIRD_PARTY.txt](THIRD_PARTY.txt).
+The engine, fonts, materials and models are the work of others and keep their own licences, listed in [THIRD_PARTY.txt](THIRD_PARTY.txt) and [LIBRARIES.txt](LIBRARIES.txt).
 
 Verdanthold is not affiliated with, or endorsed by, Mojang or Microsoft, and contains none of their assets.
