@@ -73,7 +73,7 @@ public sealed partial class Game : Node3D
     void PhotoTick(float dt) { bool k = Grabbed; var b = new Basis(Vector3.Up, photoRot.X) * new Basis(Vector3.Right, photoRot.Y); if (k) { float sp = Keys.Down("sprint") ? 16 : 5; photoPos += (b * new Vector3(Keys.Axis("right", "left") + Touch.Stick.X, 0, -Keys.Axis("forward", "back") - Touch.Stick.Y) + Vector3.Up * Keys.Axis("jump", "sneak")) * sp * dt; } PhotoCam.Transform = new(b * new Basis(Vector3.Back, Hud.PhotoRoll), photoPos); P.Body.Visible = true; P.Body.Tick(dt, 0); }
     // ---- input ----
     /// <summary>A scripted run in a window leaves the mouse to whoever is using the computer.</summary>
-    static readonly bool HandsOff = Main.I.Args.ContainsKey("probe") && DisplayServer.GetName() != "headless";
+    static bool HandsOff => Main.I.Args.ContainsKey("probe") && DisplayServer.GetName() != "headless";
     public static void Grab() { if (!HandsOff && !Touch.On) Input.MouseMode = Input.MouseModeEnum.Captured; }
     /// <summary>True while the mouse, or a finger, looks around instead of pointing at things.</summary>
     static bool Grabbed => Touch.On || HandsOff || Input.MouseMode == Input.MouseModeEnum.Captured;
