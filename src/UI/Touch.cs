@@ -23,7 +23,7 @@ public sealed partial class Touch : Control
     /// <summary>Puts help that speaks of a mouse into words for a touch screen.</summary>
     public static string Words(string s)
     {
-        if (!On || s == null) return s; foreach (var (a, b) in new[] { ("Click to pick up. Shift+click or right click sends to the hotbar. 1 to 9 puts the item under the mouse in that slot.", "Tap an item to pick it up, then tap a slot. Tap it twice to send it to the hotbar."), ("Drag to move, wheel to zoom, right click to travel there", "Drag to move the map"), ("   right click to travel there", ""), (", Esc leaves", ""), ("Left click", "Break"), ("left click", "Break"), ("Right click", "Place"), ("right click", "Place"), ("Hold sneak", "Hold Down") }) s = s.Replace(a, b); return s;
+        if (!On || s == null) return s; foreach (var (a, b) in new[] { ("Click to pick up. Shift+click or right click sends to the hotbar. 1 to 9 puts the item under the mouse in that slot.", "Tap an item to pick it up, then tap a slot. Tap it twice to send it to the hotbar."), ("Drag to move, wheel to zoom, right click to travel there", "Drag to move the map"), ("   right click to travel there", ""), (", Esc leaves", ""), (", Esc stops", ", Build stops"), ("Left click", "Break"), ("left click", "Break"), ("Right click", "Place"), ("right click", "Place"), ("Hold sneak", "Hold Down") }) s = s.Replace(a, b); return s;
     }
     /// <summary>Makes a page fit a small screen by drawing it smaller, never larger.</summary>
     public static void Fit(Control page, Vector2 room)
@@ -45,8 +45,8 @@ public sealed partial class Touch : Control
     public override void _Ready() { MouseFilter = MouseFilterEnum.Ignore; Ui.Full(this); }
     IEnumerable<(string id, Vector2 at, float r)> Buttons()
     {
-        float r = safe.End.X, b = safe.End.Y, l = safe.Position.X + 40, top = safe.Position.Y + 38;
-        if (G.Photo) { yield return ("shot", new(r - 60, b - 70), 36); yield return ("leave", new(l, top), 28); yield return ("jump", new(r - 60, b - 160), 30); yield return ("sneak", new(r - 134, b - 100), 30); yield break; }
+        float r = safe.End.X, b = Base, l = safe.Position.X + 40, top = safe.Position.Y + 38;
+        if (G.Photo) { b = safe.End.Y; yield return ("shot", new(r - 60, b - 46), 36); yield return ("leave", new(l, top), 28); yield return ("jump", new(r - 140, b - 40), 30); yield return ("sneak", new(r - 212, b - 40), 30); yield break; }
         yield return ("menu", new(l, top), 28); yield return ("map", new(l + 66, top), 28); yield return ("tool", new(l + 132, top), 28); yield return ("undo", new(l + 198, top), 28); yield return ("more", new(l + 264, top), 28);
         if (more) { yield return ("redo", new(l + 198, top + 66), 28); yield return ("view", new(l + 132, top + 66), 28); yield return ("photo", new(l + 66, top + 66), 28); yield return ("chat", new(l, top + 66), 28); }
         yield return ("place", new(r - 66, b - 72), 42); yield return ("break", new(r - 164, b - 52), 36); yield return ("jump", new(r - 58, b - 172), 36);
@@ -54,9 +54,13 @@ public sealed partial class Touch : Control
         if (G.Held?.Kind == Kind.Furniture || G.Edit.Preview) yield return ("rotate", new(r - 54, b - 262), 30); else if (G.Look.Any) yield return ("pick", new(r - 54, b - 262), 28);
         var h = Bar(); yield return ("inventory", new(h.End.X + 40, h.GetCenter().Y), 28);
     }
+    /// <summary>The buttons on screen, for the checks.</summary>
+    public (string id, Vector2 at, float r)[] Circles() => Buttons().ToArray();
     public Vector2 Where(string id) => Buttons().First(b => b.id == id).at;
     /// <summary>Where the hotbar is drawn.</summary>
-    Rect2 Bar() { const int C = Hud.Cell; return new(Size.X / 2 - C * 4.5f, Size.Y - C - 16, C * 9, C); }
+    public Rect2 Bar() { const int C = Hud.Cell; return new(Size.X / 2 - C * 4.5f, safe.End.Y - C - 16, C * 9, C); }
+    /// <summary>The line that the stick and the buttons stand on: the bottom of the screen, or the top of the hotbar where there is no room beside it.</summary>
+    float Base => safe.End.X - 207 < Bar().End.X + 75 || safe.Position.X + 120 + Ring > Bar().Position.X - 6 ? Bar().Position.Y - 6 : safe.End.Y;
     string Hit(Vector2 p) { string id = null; float best = 1e9f; foreach (var (i, at, r) in Buttons()) { float d = at.DistanceTo(p); if (d < r + 7 && d < best) { best = d; id = i; } } return id; }
     Vector2 Here(Vector2 p) => GetGlobalTransformWithCanvas().AffineInverse() * p;
     public override void _UnhandledInput(InputEvent e)
@@ -80,7 +84,7 @@ public sealed partial class Touch : Control
         if (id == "more") { more = !more; return; } if (id == "menu") { G.Hud.OpenPause(); return; } if (id == "shot") { G.Screenshot(); return; } if (id == "leave") { G.SetPhoto(false); return; }
         bool hold = id is "jump" or "sneak" or "break" or "place"; if (hold) Keys.Fake(id, true); if (!G.Photo && id != "sneak") G.Act(id); if (id is "view" or "photo" or "chat") more = false;
     }
-    void Drop(int i) { if (!fingers.Remove(i, out var f)) return; if (f.Move) { Stick = Vector2.Zero; Keys.Fake("sprint", false); } if (f.Held) Keys.Fake("break", false); if (f.Id is "jump" or "sneak" or "break" or "place") Keys.Fake(f.Id, false); }
+    void Drop(int i) { if (!fingers.Remove(i, out var f)) return; if (f.Move) { Stick = Vector2.Zero; Keys.Fake("sprint", false); } var k = f.Held ? "break" : f.Id; if (k is "jump" or "sneak" or "break" or "place" && !fingers.Values.Any(o => o.Id == k || o.Held && k == "break")) Keys.Fake(k, false); }
     public override void _Process(double dt)
     {
         t += dt; Visible = Active; safe = Safe(this); if (!Active) { foreach (var i in fingers.Keys.ToArray()) Drop(i); return; }
@@ -90,7 +94,7 @@ public sealed partial class Touch : Control
     public override void _ExitTree() { foreach (var i in fingers.Keys.ToArray()) Drop(i); }
     public override void _Draw()
     {
-        if (!Active || G.Hud.Clean) return; var mv = fingers.Values.FirstOrDefault(f => f.Move); var c = mv?.From ?? new Vector2(safe.Position.X + 120, safe.End.Y - 116); float a = mv != null ? .5f : .22f; DrawCircle(c, Ring, new(.04f, .055f, .045f, a * .7f)); DrawArc(c, Ring, 0, Mathf.Tau, 48, new(1, 1, 1, a), 1.6f, true); DrawCircle(c + new Vector2(Stick.X, -Stick.Y) * Ring * .72f, 25, new(Ui.Ink.R, Ui.Ink.G, Ui.Ink.B, a + .1f), true, -1, true);
+        if (!Active || G.Hud.Clean) return; var mv = fingers.Values.FirstOrDefault(f => f.Move); var c = mv?.From ?? new Vector2(safe.Position.X + 120, (G.Photo ? safe.End.Y : Base) - 116); float a = mv != null ? .5f : .22f; DrawCircle(c, Ring, new(.04f, .055f, .045f, a * .7f)); DrawArc(c, Ring, 0, Mathf.Tau, 48, new(1, 1, 1, a), 1.6f, true); DrawCircle(c + new Vector2(Stick.X, -Stick.Y) * Ring * .72f, 25, new(Ui.Ink.R, Ui.Ink.G, Ui.Ink.B, a + .1f), true, -1, true);
         foreach (var (id, at, r) in Buttons())
         {
             bool on = fingers.Values.Any(f => f.Id == id) || id == "more" && more || id == "tool" && G.Edit.Mode || id == "break" && fingers.Values.Any(f => f.Held); DrawCircle(at, r, on ? new(.30f, .27f, .14f, .85f) : new(.04f, .055f, .045f, .52f), true, -1, true); DrawArc(at, r, 0, Mathf.Tau, 40, on ? Ui.Accent : new(1, 1, 1, .26f), 1.5f, true); float k = r * 1.05f / 24;

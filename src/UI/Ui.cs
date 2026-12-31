@@ -18,7 +18,7 @@ public static class Ui
         }
     }
     public static Label Text(string s, int size = 16, Color? c = null, bool head = false) { var l = new Label { Text = Touch.Words(s) }; l.AddThemeFontSizeOverride("font_size", size); if (c is { } k) l.AddThemeColorOverride("font_color", k); if (head) l.AddThemeFontOverride("font", Head); return l; }
-    public static Button Btn(string s, Action a, int w = 0, string tip = null) { var b = new Button { Text = s, CustomMinimumSize = new(w, 40), TooltipText = tip ?? "", MouseDefaultCursorShape = Control.CursorShape.PointingHand }; b.Pressed += () => { Game.I?.Audio.Ui("ui", .35f); a(); }; return b; }
+    public static Button Btn(string s, Action a, int w = 0, string tip = null) { var b = new Button { Text = s, CustomMinimumSize = new(w, 40), TooltipText = tip ?? "", MouseDefaultCursorShape = Control.CursorShape.PointingHand, MouseFilter = Touch.On ? Control.MouseFilterEnum.Pass : Control.MouseFilterEnum.Stop /* a list scrolls when a finger drags its buttons */ }; b.Pressed += () => { Game.I?.Audio.Ui("ui", .35f); a(); }; return b; }
     public static T Full<T>(T c) where T : Control { c.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect); return c; }
     public static VBoxContainer V(int gap, params Control[] k) { var b = new VBoxContainer(); b.AddThemeConstantOverride("separation", gap); foreach (var i in k) b.AddChild(i); return b; }
     public static HBoxContainer H(int gap, params Control[] k) { var b = new HBoxContainer(); b.AddThemeConstantOverride("separation", gap); foreach (var i in k) b.AddChild(i); return b; }

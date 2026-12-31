@@ -106,6 +106,12 @@ The controls listed under **Settings, Keys** can all be changed.
 
 Not included: multiplayer, survival, crafting and other dimensions.
 
+## Report a problem
+
+Choose **Report a problem** on the start screen, or open [the bug form](https://github.com/Shmehade321/verdanthold/issues/new?template=bug.yml). You need a free GitHub account.
+
+Reports are public. Leave out your real name, email address and anything else you want to keep private, and check screenshots for them too. Please send security problems [privately](https://github.com/Shmehade321/verdanthold/security/advisories/new) instead.
+
 ## Build it yourself
 
 You need Windows and [PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-windows). Everything else is downloaded into the project folder, about 2.5 GB, and checked against fixed checksums. Nothing is installed.
@@ -143,3 +149,5 @@ Copyright (C) 2026 Shmehade321.
 Verdanthold is free software. You can use, share and change it under the [GNU General Public License, version 3](LICENSE) or, at your option, any later version. If you distribute it or a changed version, you must keep the copyright notices, use the same licence, and make your source code available. It comes without any warranty.
 
 The engine, fonts, materials and models are the work of others and keep their own licences, listed in [THIRD_PARTY.txt](THIRD_PARTY.txt).
+
+Verdanthold is not affiliated with, or endorsed by, Mojang or Microsoft, and contains none of their assets.

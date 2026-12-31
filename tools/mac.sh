@@ -11,7 +11,7 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd); cd "$root"
 tools=$root/.tools; dl=$tools/dl; godot=$tools/godot/Godot_mono.app/Contents/MacOS/Godot
 export NUGET_PACKAGES=$tools/nuget DOTNET_CLI_TELEMETRY_OPTOUT=1
-engine=https://github.com/godotengine/godot/releases/download/4.8-stable
+version=4.8-stable; engine=https://github.com/godotengine/godot/releases/download/$version
 fail() { echo "$*" >&2; exit 1; }
 sum() { [ -f "$1" ] && [ "$(shasum -a $((${#2} * 4)) "$1" | cut -d' ' -f1)" = "$2" ]; }
 get() { # url checksum name
@@ -23,12 +23,12 @@ get() { # url checksum name
 setup() {
     mkdir -p "$dl" "$tools/godot" build; touch build/.gdignore
     dotnet --list-sdks | grep -q '^10\.' || fail 'Install the .NET 10 SDK first: https://dotnet.microsoft.com/download'
-    if [ ! -x "$godot" ]; then
+    if [ ! -x "$godot" ] || [ "$(cat "$tools/godot/version" 2>/dev/null)" != $version ]; then
         case $(uname -m) in
             arm64) n=arm64 s=bc0f45b37ae5ba971d2d679f6094801ed7dce044e8fe83d09079fc2d4ab5b0263a22b642e5a55c57ba5922b18028d0e52f60c13b9355bbcd8de11cf65961ef11 ;;
             *) n=x86_64 s=8ccd66d914261b497b1c8d763cac8e622ff9acf8731c470d6160e2c56c8b960449df8b710374200084f2cfd4424c1f63d87183e7919709c2a4df825a7e48c496 ;;
         esac
-        get "$engine/Godot_v4.8-stable_mono_macos.$n.zip" $s "godot-$n.zip"; ditto -xk "$dl/godot-$n.zip" "$tools/godot"
+        get "$engine/Godot_v4.8-stable_mono_macos.$n.zip" $s "godot-$n.zip"; rm -rf "$tools/godot/Godot_mono.app"; ditto -xk "$dl/godot-$n.zip" "$tools/godot"; echo $version > "$tools/godot/version"
     fi
     touch "$tools/godot/_sc_" # keeps the engine's own files in this folder
     # NuGet.config names the folder that the Windows engine has
@@ -60,7 +60,7 @@ checks() {
 }
 export_to() { # preset file proof
     mkdir -p "$(dirname "$2")"; rm -rf "$3"; "$godot" --path . --headless --export-release "$1" "$2" > "$tools/export-$1.log" 2>&1 || true
-    [ -e "$3" ] && ! grep -q 'Failed to build project' "$tools/export-$1.log" || { grep -E 'ERROR|error' "$tools/export-$1.log" | tail -20; fail 'The export did not finish.'; }
+    [ -e "$3" ] && ! grep -q 'Failed to build project' "$tools/export-$1.log" || { grep -E 'ERROR|error' "$tools/export-$1.log" | tail -20 || true; fail 'The export did not finish.'; }
 }
 phone_art() { # few phones read the computer's texture format, so they get their own copy. Takes about seven minutes, once for each version of the art
     local want; want=$(cat tools/art.sha256 src/Dev/MobileArt.cs | shasum | cut -d' ' -f1)
@@ -76,7 +76,7 @@ android_project() {
     [ -d "${ANDROID_HOME:-}/ndk/29.0.14206865" ] || fail 'ANDROID_HOME has to name an Android SDK with the parts listed at the top of this script.'
     local set=$tools/godot/editor_data/editor_settings-4.8.tres from=$tools/godot/editor_data/export_templates/4.8.stable.mono/android_source.zip
     J=$JAVA_HOME A=$ANDROID_HOME perl -pi -e 's#^(export/android/java_sdk_path = ).*#$1"$ENV{J}"#; s#^(export/android/android_sdk_path = ).*#$1"$ENV{A}"#' "$set"
-    if [ ! -f android/build/build.gradle ]; then mkdir -p android/build; unzip -qo "$from" -d android/build; touch android/build/.gdignore; cp "$(dirname "$from")/version.txt" android/.build_version; chmod +x android/build/gradlew; fi
+    if [ ! -f android/build/build.gradle ] || ! cmp -s "$(dirname "$from")/version.txt" android/.build_version; then rm -rf android/build; mkdir -p android/build; unzip -qo "$from" -d android/build; touch android/build/.gdignore; cp "$(dirname "$from")/version.txt" android/.build_version; chmod +x android/build/gradlew; fi
     # the game reads the art in small pieces from the middle of the file, which only works well when the APK does not compress it
     grep -q noCompress android/build/build.gradle || perl -pi -e "s/^( *)aaptOptions \\{\$/\$1aaptOptions {\n\$1    noCompress 'pck'/" android/build/build.gradle
     grep -q noCompress android/build/build.gradle || fail 'The Android project looks different from what this script expects.'

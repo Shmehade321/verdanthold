@@ -1,0 +1,44 @@
+name: Bug report
+description: Something in the game does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This report is public.** Please leave out your real name, email address and anything else you want to keep private. Folder paths and screenshots can show your computer's user name.
+
+        Found a security problem? Report it [privately](https://github.com/Shmehade321/verdanthold/security/advisories/new) instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can it be repeated?
+      placeholder: |
+        1. Open a world
+        2. ...
+  - type: input
+    id: version
+    attributes:
+      label: Game version
+      description: Shown under Settings, Game
+      placeholder: "1.0.3"
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System
+      description: For example Windows 11, macOS or Android, and the graphics card if you know it
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else?
+      description: Screenshots, or the world seed. Check pictures for private details first.

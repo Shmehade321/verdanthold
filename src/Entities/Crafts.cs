@@ -63,7 +63,14 @@ public static class Crafts
         if ((d.Act & FA.Item) != 0 && Items.Get(f.Data) is { } it && Icons.Atlas != null) { var s = new Sprite3D { Texture = Icons.Atlas, RegionEnabled = true, RegionRect = Icons.Region(it), PixelSize = .62f / Icons.S, Position = new(0, 0, .022f), Rotation = new(0, 0, -f.State * Mathf.Pi / 4), Shaded = false, DoubleSided = false, AlphaCut = SpriteBase3D.AlphaCutMode.OpaquePrepass, TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmaps, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off }; s.SetMeta("ink", Colors.White); m.AddChild(s); return; }
         if ((d.Act & FA.Photo) != 0) _ = Photo(m, f, d);
     }
-    public static string[] Photos() { var dir = OS.GetSystemDir(OS.SystemDir.Pictures) + "/Verdanthold"; try { return System.IO.Directory.Exists(dir) ? System.IO.Directory.GetFiles(dir, "*.png").OrderByDescending(x => x).ToArray() : Array.Empty<string>(); } catch { return Array.Empty<string>(); } }
+    /// <summary>Where screenshots go: the Pictures folder, or the game's own folder on phones that do not let the game write there.</summary>
+    public static readonly string PhotoDir = FindPhotoDir();
+    static string FindPhotoDir()
+    {
+        var own = OS.GetUserDataDir() + "/pictures"; if (OS.HasFeature("ios")) return own; var dir = OS.GetSystemDir(OS.SystemDir.Pictures) + "/Verdanthold";
+        if (OS.HasFeature("android")) try { System.IO.Directory.CreateDirectory(dir); } catch { return own; } /* Android 10 and older */ return dir;
+    }
+    public static string[] Photos() { var dir = PhotoDir; try { return System.IO.Directory.Exists(dir) ? System.IO.Directory.GetFiles(dir, "*.png").OrderByDescending(x => x).ToArray() : Array.Empty<string>(); } catch { return Array.Empty<string>(); } }
     static Task<Image> Later(Func<Image> f) { var t = new TaskCompletionSource<Image>(TaskCreationOptions.RunContinuationsAsynchronously); Rig.Work(() => t.SetResult(f())); return t.Task; }
     static async Task Photo(MeshInstance3D m, FurnItem f, FurnDef d)
     {

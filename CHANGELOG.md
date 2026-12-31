@@ -2,6 +2,14 @@
 
 The release script puts the part for the current version into the update notice, so players read it in the game.
 
+## 1.0.3
+
+- TNT has a new look: a wooden crate with steel straps and a painted burst.
+- Glowstone is now called Sunstone. It is the same block, and your worlds and blueprints keep it.
+- "Report a problem" on the start screen opens a form for telling the developer about a bug.
+- Credits now include the full licence texts of the fonts, .NET and the engine.
+- Clouds no longer show speckles on some graphics chips.
+
 ## 1.0.2
 
 - Updating no longer fails with "Access is denied" while an antivirus is still checking the new version. The game waits and then continues by itself.

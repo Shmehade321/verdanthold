@@ -41,7 +41,7 @@ public static class Blocks
     static BlockDef Add(string key, string name, string tab, Shape s, BF f, Snd snd, int side, int top = -1, int bottom = -1, string find = "")
     {
         var d = new BlockDef { Id = (ushort)All.Count, Key = key, Name = name, Tab = tab, Shape = s, Flags = f, Sound = snd, Side = side, Top = top < 0 ? side : top, Bottom = bottom < 0 ? (top < 0 ? side : top) : bottom, Find = find };
-        All.Add(d); ByKey[key] = d; Flags[d.Id] = f; Shapes[d.Id] = s; if (s == Shape.Cube && f.HasFlag(BF.Opaque)) Flags[d.Id] |= BF.Cube; if (s == Shape.Log) Flags[d.Id] |= BF.Cube; return d;
+        All.Add(d); ByKey[key] = d; if (Renamed.GetValueOrDefault(key) is { } old) ByKey[old] = d; Flags[d.Id] = f; Shapes[d.Id] = s; if (s == Shape.Cube && f.HasFlag(BF.Opaque)) Flags[d.Id] |= BF.Cube; if (s == Shape.Log) Flags[d.Id] |= BF.Cube; return d;
     }
     const BF CUBE = BF.Opaque | BF.Solid;
     static BlockDef Cube(string key, string name, string tab, Snd snd, int side, int top = -1, int bottom = -1, BF extra = 0) => Add(key, name, tab, Shape.Cube, CUBE | extra, snd, side, top, bottom);
@@ -63,6 +63,8 @@ public static class Blocks
 
     public static int Air, Water, Lava, Stone, Dirt, Grass, Sand, Gravel, Snow, SnowLayer, Bedrock, LampSw, Wire, Torch, Lever, Button, PlateStone, Tnt, Repeater, TorchPow, Piston, PistonHead, LightAir, Farmland, Wheat, Ice, Obsidian, Leaf0, Leaf1, Glass, Coral0, Coral1, Comparator, Observer, Dispenser, Note, RailPower, RailDetect, Sensor, Sticky, Hopper; public static int SeaKelp, SeaGrass, SeaFan, SeaHorn, SeaTube; public static bool Seabed(int id) => id == Sand || id == Gravel || id == Dirt || id >= Coral0 && id <= Coral1;
     public static ushort Default(int id) => (ushort)(id << 4);
+    /// <summary>New name, old name. Worlds, blueprints and hotbars from before a rename keep working.</summary>
+    public static readonly Dictionary<string, string> Renamed = new() { ["sunstone"] = "glowstone" };
     static Blocks()
     {
         const string N = "Nature", E = "Earth", W = "Wood", Bd = "Building", F = "Floors", C = "Colour", L = "Glass & light", X = "Machines";
@@ -121,7 +123,7 @@ public static class Blocks
         Add("iron_bars", "Iron bars", L, Shape.Pane, BF.Solid, Snd.Metal, M("smooth", 1, .8f, tint: new(.10f, .10f, .11f)));
         Torch = Glow(Add("torch", "Torch", L, Shape.Torch, BF.NeedsFloor, Snd.Wood, M("bark_oak", 1), M("smooth", 1, emit: 5.5f, tint: new(1f, .66f, .26f))), 15, 14, 12).Id;
         void G(string k, string n, string tex, Color t, float e, int r, int g, int b, float sc = 1) => Glow(Cube(k, n, L, Snd.Glass, M(tex, sc, emit: e, tint: t, rough: .5f)), r, g, b);
-        G("lamp_warm", "Warm light panel", "lamp_panel", new(1, .80f, .55f), 3.2f, 15, 14, 12); G("lamp_white", "White light panel", "lamp_panel", new(.95f, .97f, 1), 3.2f, 15, 15, 15); G("lamp_grid", "Lattice lantern", "lamp_grid", new(1, .72f, .42f), 3f, 15, 13, 10); G("glowstone", "Glowstone", "ice", new(3.4f, 2.0f, .7f), 3.2f, 15, 14, 11, 1); G("magma", "Magma", "lava", new(.9f, .6f, .5f), 1.6f, 11, 5, 2);
+        G("lamp_warm", "Warm light panel", "lamp_panel", new(1, .80f, .55f), 3.2f, 15, 14, 12); G("lamp_white", "White light panel", "lamp_panel", new(.95f, .97f, 1), 3.2f, 15, 15, 15); G("lamp_grid", "Lattice lantern", "lamp_grid", new(1, .72f, .42f), 3f, 15, 13, 10); G("sunstone", "Sunstone", "ice", new(3.4f, 2.0f, .7f), 3.2f, 15, 14, 11, 1); G("magma", "Magma", "lava", new(.9f, .6f, .5f), 1.6f, 11, 5, 2);
         foreach (var (k, n, c, r, g, b) in new[] { ("red", "Red", new Color(1, .10f, .08f), 15, 2, 2), ("orange", "Orange", new Color(1, .42f, .08f), 15, 7, 2), ("green", "Green", new Color(.15f, 1, .25f), 3, 15, 5), ("cyan", "Cyan", new Color(.12f, .85f, 1), 3, 13, 15), ("blue", "Blue", new Color(.12f, .25f, 1), 3, 5, 15), ("purple", "Purple", new Color(.58f, .18f, 1), 10, 4, 15), ("pink", "Pink", new Color(1, .28f, .62f), 15, 5, 11) }) G("neon_" + k, n + " neon", "smooth", c, 3.4f, r, g, b);
         Water = At(Add("water", "Water", N, Shape.Water, BF.Replace, Snd.Water, 0), 1).Id; Lava = Glow(Add("lava", "Lava", N, Shape.Lava, BF.Replace, Snd.Water, M("lava", 4, emit: 4.5f)), 15, 10, 5).Id;
         int door = M("planks_oak", 2), dd = M("panel_wood", 2), dw = M("smooth", 1, tint: new(.92f, .92f, .90f)), dk = M("smooth", 1, tint: new(.05f, .08f, .10f)), brass = M("metal_brushed", 1, .95f, tint: new(1.5f, 1.05f, .45f), rough: .6f);
@@ -131,7 +133,7 @@ public static class Blocks
         Repeater = Add("repeater", "Repeater", X, Shape.Repeater, BF.NeedsFloor | BF.Solid, Snd.Stone, M("smooth", 1, tint: new(.42f, .42f, .44f)), M("smooth", 1, emit: 2.6f, tint: new(1f, .10f, .05f), key: "wire1"), M("smooth", 1, tint: new(.45f, .02f, .02f), key: "wire0")).Id; TorchPow = Glow(Add("signal_torch", "Signal torch", X, Shape.Torch, BF.NeedsFloor, Snd.Wood, M("bark_oak", 1), M("smooth", 1, emit: 5, tint: new(1f, .12f, .06f))), 7, 1, 1).Id;
         LampSw = Glow(Cube("signal_lamp", "Signal lamp", X, Snd.Glass, M("lamp_grid", 1, tint: new(.42f, .32f, .22f)), M("lamp_grid", 1, tint: new(1, .74f, .45f), emit: 3.2f)), 15, 13, 10).Id;
         Piston = Add("piston", "Piston", X, Shape.Piston, BF.Solid, Snd.Metal, M("cobblestone", 1), M("veneer_oak", 1)).Id; PistonHead = Add("piston_head", "Piston head", null, Shape.PistonHead, BF.Solid | BF.Hidden, Snd.Metal, M("veneer_oak", 1), M("metal_brushed", 1, .9f)).Id;
-        Tnt = Cube("tnt", "TNT", X, Snd.Grass, M("tnt", 1), M("smooth", 1, tint: new(.7f, .62f, .5f))).Id; Cube("signal_block", "Signal block", X, Snd.Metal, M("smooth", 1, emit: .5f, tint: new(.7f, .05f, .04f)));
+        Tnt = Cube("tnt", "TNT", X, Snd.Grass, M("tnt", 1), M("smooth", 1, tint: new(.50f, .36f, .20f))).Id; Cube("signal_block", "Signal block", X, Snd.Metal, M("smooth", 1, emit: .5f, tint: new(.7f, .05f, .04f)));
         Comparator = Add("comparator", "Comparator", X, Shape.Repeater, BF.NeedsFloor | BF.Solid, Snd.Stone, M("smooth", 1, tint: new(.62f, .60f, .55f), key: "comparator"), M("smooth", 1, emit: 2.6f, tint: new(1f, .10f, .05f), key: "wire1"), M("smooth", 1, tint: new(.45f, .02f, .02f), key: "wire0")).Id;
         Observer = Add("observer", "Observer", X, Shape.Machine, BF.Solid, Snd.Stone, M("cobblestone", 1, tint: new(.62f, .62f, .66f), key: "observer"), M("smooth", 1, tint: new(.05f, .05f, .06f), key: "machine_dark"), M("smooth", 1, tint: new(.45f, .02f, .02f), key: "wire0")).Id; Dispenser = Add("dispenser", "Dispenser", X, Shape.Machine, BF.Solid, Snd.Stone, M("cobblestone", 1), M("smooth", 1, tint: new(.05f, .05f, .06f), key: "machine_dark"), M("metal_brushed", 1, .95f, tint: new(1.5f, 1.05f, .45f), rough: .6f)).Id; Lit = M("smooth", 1, emit: 2.6f, tint: new(1f, .10f, .05f), key: "wire1");
         Note = Cube("note_block", "Note block", X, Snd.Wood, M("veneer_walnut", 1), M("panel_wood", 1)).Id; Sensor = Add("daylight_sensor", "Daylight sensor", X, Shape.Sensor, BF.Solid, Snd.Wood, M("veneer_oak", 1), M("smooth", 1, tint: new(.10f, .16f, .30f), rough: .35f, key: "sensor_day"), M("smooth", 1, tint: new(.42f, .30f, .12f), rough: .35f, key: "sensor_night")).Id;

@@ -35,6 +35,8 @@ public sealed partial class Edit
     void MirrorClip() { if (clip is not { } c) { g.Hud.Toast("Copy something first"); return; } var o = new ushort[c.b.Length]; for (int y = 0; y < c.y; y++) for (int z = 0; z < c.z; z++) for (int x = 0; x < c.x; x++) o[(y * c.z + z) * c.x + c.x - 1 - x] = Flip(c.b[(y * c.z + z) * c.x + x]); for (int i = 0; i < clipF.Count; i++) { var f = clipF[i]; f.p.X = c.x - f.p.X; f.r = (16 - f.r) % 16; clipF[i] = f; } clip = (c.x, c.y, c.z, o); ghostStale = true; g.Hud.Toast("Copy mirrored"); }
     // ---- preview ----
     public void StartPreview() { if (clip == null) { g.Hud.Toast("Copy something first, or open a blueprint"); return; } Preview = true; Mode = true; g.Hud.Toast($"Left click builds it, right click turns it, {Keys.Name("rotate")} mirrors it, Esc stops"); }
+    /// <summary>The first copied block, for the checks.</summary>
+    public ushort First => clip?.Item4[0] ?? 0;
     public void StopPreview() { Preview = false; if (ghost != null) ghost.Visible = false; }
     public void PreviewPress(bool left) { if (left) Paste(); else Rotate(); }
     public void PreviewMirror() => MirrorClip();

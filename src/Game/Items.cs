@@ -8,7 +8,7 @@ public sealed class Item { public string Key, Name, Tab, Find; public Kind Kind;
 public static class Items
 {
     public static readonly List<Item> All = new(); public static readonly Dictionary<string, Item> ByKey = new(); public static readonly string[] Tabs = { "Nature", "Earth", "Building", "Wood", "Floors", "Colour", "Glass & light", "Machines", "Seating", "Tables", "Bedroom & storage", "Kitchen & electronics", "Bathroom", "Lighting", "Decoration", "Tools & creatures" };
-    static readonly (string k, string n, string f)[] tools = { ("bucket_water", "Water bucket", "pour"), ("bucket_lava", "Lava bucket", "pour"), ("bucket", "Empty bucket", "collect"), ("lighter", "Lighter", "fire tnt ignite"), ("growth", "Growth powder", "bone meal grow tree"), ("hoe", "Garden hoe", "farm till"), ("wand", "Builder's wand", "fill copy paste select"), ("glider", "Hang glider", "wings elytra fly"), ("firework", "Firework rocket", "rocket celebration"), ("boat", "Rowing boat", "vehicle water"), ("minecart", "Minecart", "vehicle rail"),
+    static readonly (string k, string n, string f)[] tools = { ("bucket_water", "Water bucket", "pour"), ("bucket_lava", "Lava bucket", "pour"), ("bucket", "Empty bucket", "collect"), ("lighter", "Lighter", "fire tnt ignite"), ("growth", "Growth powder", "bone meal grow tree"), ("hoe", "Garden hoe", "farm till"), ("wand", "Builder's wand", "fill copy paste select"), ("glider", "Hang glider", "wings fly"), ("firework", "Firework rocket", "rocket celebration"), ("boat", "Rowing boat", "vehicle water"), ("minecart", "Minecart", "vehicle rail"),
         ("spawn_cow", "Cow", "animal"), ("spawn_sheep", "Sheep", "animal"), ("spawn_pig", "Pig", "animal"), ("spawn_chicken", "Chicken", "animal bird"), ("spawn_horse", "Horse", "animal ride"), ("spawn_deer", "Deer", "animal"), ("spawn_fox", "Fox", "animal"), ("spawn_rabbit", "Rabbit", "animal"), ("spawn_dog", "Dog", "animal pet"), ("spawn_cat", "Cat", "animal pet"), ("spawn_robin", "Robin", "animal bird"), ("spawn_bluebird", "Bluebird", "animal bird"), ("spawn_gull", "Seagull", "animal bird"), ("spawn_fish", "Fish", "animal water"), ("spawn_villager", "Villager", "person people") };
     public static void Init()
     {
@@ -17,7 +17,7 @@ public static class Items
         foreach (var f in FurnDefs.All) Add(new Item { Key = "f:" + f.Key, Name = f.Name, Tab = f.Tab, Kind = Kind.Furniture, Furn = f, Find = f.Key }); foreach (var (k, n, f) in tools) Add(new Item { Key = "t:" + k, Name = n, Tab = "Tools & creatures", Kind = Kind.Tool, Find = f });
         for (int i = 0; i < All.Count; i++) All[i].Icon = i; Icons.Load();
     }
-    static void Add(Item i) { All.Add(i); ByKey[i.Key] = i; }
+    static void Add(Item i) { All.Add(i); ByKey[i.Key] = i; if (Blocks.Renamed.GetValueOrDefault(i.Key) is { } old) ByKey[old] = i; }
     public static Item Get(string k) => k != null && ByKey.TryGetValue(k, out var i) ? i : null;
     public static List<Item> Search(string q) { var w = q.ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries); return All.Where(i => { var s = (i.Name + " " + i.Tab + " " + i.Find + " " + i.Key).ToLowerInvariant(); return w.All(s.Contains); }).OrderBy(i => i.Name.StartsWith(q, StringComparison.OrdinalIgnoreCase) ? 0 : i.Base == null ? 1 : 2).ToList(); }
 }
