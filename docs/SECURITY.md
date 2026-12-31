@@ -8,11 +8,12 @@ Fixes are made on the newest version. Older versions are not patched.
 
 ## What the game does and does not do
 
-- **One connection.** When the start screen opens, the game asks this project's GitHub releases whether a newer version is out. Like any website, GitHub sees the player's internet address. The game sends only its name, no version and nothing about the player. The check can be turned off under **Settings, Game**. There are no accounts, telemetry or ads.
+- **One connection.** When the start screen opens, the game asks this project's GitHub releases whether a newer version is out. Like any website, GitHub sees the player's internet address. The game sends only its name, no version and nothing about the player. The check can be turned off under **Settings, Game**. There are no accounts, telemetry or ads. Only the Windows version makes this connection.
 - **One other program.** The game starts an update's installer after the player presses **Download and install** and the file has passed the checks below. In a copy that was not installed, the button opens the releases page in the browser instead.
+- **The report button opens the browser.** **Report a problem** opens a GitHub form with the game version and the kind of system, such as Windows, filled in. Nothing is sent until the player sends the form. Reports are public, and the page says so.
 - **No admin rights.** The installer works for one Windows account and does not ask for administrator rights.
 - **No personal data is collected.** Saves hold worlds, blueprints and options. They stay on the computer.
-- **Careful deleting.** Worlds and blueprints deleted in the game go to the Recycle Bin.
+- **Careful deleting.** Worlds and blueprints deleted in the game go to the Recycle Bin. Phones have none, so there they are deleted after a second tap.
 
 ## Trust boundaries
 
@@ -47,7 +48,7 @@ flowchart LR
 | `c\X.Z.vc` | Read field by field. Unknown block names become air | The file is renamed to `.broken` and that piece of land is made again from the seed. Changes in it are not shown |
 | `*.vbp` blueprints | Read field by field. The size is checked against the builder limit and unknown furniture is skipped | A message says it could not be opened |
 | `settings.json` | Parsed as JSON into fixed fields | The file is ignored and the default options are used |
-| Pictures in photo frames | Read by Godot's image loader, only from `Pictures\Verdanthold` and only `.png` | A picture that cannot be read is not shown |
+| Pictures in photo frames | Read by Godot's image loader, only from `Pictures\Verdanthold`, or the game's own folder on iPhones and older Android phones, and only `.png` | A picture that cannot be read is not shown |
 | `Verdanthold.exe`, `.pck` files, `data_` folder | They are the program | **Treat them as a program.** Anyone who can replace them can change what the game does |
 
 None of the save files can hold code. They are not encrypted or signed, so a player can edit their own worlds. The readers were written for the game's own files and have not been tested against deliberately harmful ones, so open worlds and blueprints only from people you trust.

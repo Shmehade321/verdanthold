@@ -77,3 +77,12 @@ pwsh tools\release_key.ps1 -Backup D:\verdanthold-update-key.p8
 ```
 
 Never publish the key or its backup. On a new PC, `pwsh tools\release_key.ps1 -Restore` followed by the path of the backup puts it back.
+
+## The Mac version
+
+It is built on a Mac from the commit on `main` and published by hand, after the Windows version of the same number is a draft.
+
+1. `tools/mac.sh test`, then `tools/mac.sh mac`.
+2. Look through the app for private details: `grep -rlai "$(id -un)" build/mac/Verdanthold.app` must print nothing. It is signed without an identity, so it carries no name.
+3. Pack it with `ditto -c -k --keepParent build/mac/Verdanthold.app build/Verdanthold-Mac-1.0.3.zip`.
+4. Publish it as a **pre-release** with the tag `mac-` and the version. The Windows updater reads the latest release, so a Mac release must never be marked as latest, and its tag must not start with `v`.

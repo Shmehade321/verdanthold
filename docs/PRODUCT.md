@@ -19,7 +19,7 @@ A calm, good-looking block building game where you can build a house from real m
 | Any block or piece of furniture at once, with no grind | Survival, crafting, combat |
 | Large builds without tedium: shapes, copies, blueprints, undo | Multiplayer and accounts |
 | Materials, light and weather that look real | Other dimensions |
-| Smooth play on integrated graphics | Phones and consoles |
+| Smooth play on integrated graphics, Macs and phones | Consoles |
 
 ## How a player moves through the game
 
@@ -29,6 +29,7 @@ flowchart TD
     T -->|Worlds or Continue| W[Playing]
     T --> ST[Settings]
     T --> CR[Credits]
+    T --> RP[Report a problem] -->|browser| GF[GitHub form]
     N --> W
     W <-->|E| I[Inventory]
     W <-->|B| B[Builder tools and blueprints]
@@ -123,7 +124,7 @@ Cows, sheep, pigs, chickens, horses, deer, foxes, rabbits, dogs, cats, birds, fi
 
 ## Getting it and staying up to date
 
-Players download one installer. It needs no administrator rights and adds the game to the Start menu. When a new version is out, the start screen shows an **Update** button with what changed. The player decides when to install it. Worlds and settings are kept through updates and after removing the game.
+Players download one installer. It needs no administrator rights and adds the game to the Start menu. When a new version is out, the start screen shows an **Update** button with what changed. The player decides when to install it. Worlds and settings are kept through updates and after removing the game. The Mac version is a zip file with the app in it.
 
 ## Quality
 
@@ -134,12 +135,22 @@ Speeds at 1600 x 900 on the final build, in average frames per second:
 | RTX 3050 Laptop, High | 80 | 63 | 65 | 65 |
 | Intel Iris Xe, Low | 87 | 74 | 92 | 94 |
 
-The Intel run had one pause of a quarter second while flying. The method and the review scores are in [IMPROVEMENT.md](IMPROVEMENT.md). The last review gave 73 out of 100.
+On a Mac with an M4 Max, at 3456 x 1990 with each level's own render scale:
+
+| Level | Standing | Turning | Walking |
+|---|---|---|---|
+| Ultra | 94 | 83 | 96 |
+| High | 119 | 119 | 120 |
+| Medium | 120 | 120 | 120 |
+
+That screen shows at most 120 frames per second. The Intel run had one pause of a quarter second while flying. The method and the review scores are in [IMPROVEMENT.md](IMPROVEMENT.md). The last review gave 73 out of 100.
 
 ## Known limits
 
 - People and animals look simple next to the materials.
 - Village houses share a few floor plans.
 - Snowy firs look rough up close.
-- Windows only.
+- Windows and Mac have a ready download. The iPhone and Android versions have to be built from the source.
+- The Mac version is not notarized by Apple and does not look for updates by itself.
+- The iPhone and Android versions have not been measured on a real phone.
 - The program is not signed, so Windows or an antivirus may ask before the first start.

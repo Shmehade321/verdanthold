@@ -44,7 +44,7 @@ public sealed class Updater
         var text = await Small(feed + "update.json"); var sig = await Small(feed + "update.json.sig");
         using var k = ECDsa.Create(); k.ImportSubjectPublicKeyInfo(Convert.FromBase64String(key), out _);
         if (!k.VerifyData(text, sig, HashAlgorithmName.SHA256)) throw new InvalidOperationException("the update notice is not signed by this project");
-        var i = JsonSerializer.Deserialize<UpdateInfo>(text);
+        var i = JsonSerializer.Deserialize(text, JsonTypes.Default.UpdateInfo);
         if (!Version.TryParse(i.Version, out var v) || v.ToString(3) != i.Version || !Good(i.Full) || i.Small != null && !Good(i.Small)) throw new InvalidOperationException("the update notice is damaged");
         if (v <= Version.Parse(current)) return false;
         Info = i; Pick = i.Full;

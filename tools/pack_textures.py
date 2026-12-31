@@ -89,10 +89,13 @@ def do_proc(n):
     if n in('lamp_panel','lamp_grid'):
         k=1 if n=='lamp_panel' else 4; u=(xx*k)%1; v=(yy*k)%1; e=np.minimum(np.minimum(u,1-u),np.minimum(v,1-v)); b=.055 if k==1 else .07; g=np.clip((e-b)/.02,0,1); a=np.array((.10,.10,.11))*(1-g[...,None])+np.array((1,1,1))*g[...,None]*(.86+.14*np.clip(e*4,0,1))[...,None]; h=1-g*.6
         return save(n,a,h,nrm_from_h(nd.gaussian_filter(h,2,mode='wrap'),2),.35+.1*g,np.ones((S,S)))
-    if n=='tnt':
-        a=np.zeros((S,S,3),np.float32)+np.array((.62,.10,.07)); u=(xx*4)%1; cyl=np.sqrt(np.clip(1-(2*u-1)**2,0,1)); a*=(.35+.65*cyl)[...,None]; h=cyl.copy(); im=Image.new('L',(S,S)); d=ImageDraw.Draw(im); 
-        from PIL import ImageFont; f=ImageFont.truetype('C:/Windows/Fonts/arialbd.ttf',250); d.text((S/2,S/2),'TNT',font=f,fill=255,anchor='mm'); t=np.asarray(im)/255.; band=(np.abs(yy-.5)<.17)[...,None]; a=np.where(band,np.array((.82,.78,.68)),a)*(1-t[...,None]*.9*band); h=np.where(band[...,0],1.05,h)
-        return save(n,a,h,nrm_from_h(nd.gaussian_filter(h,2,mode='wrap'),3),np.full((S,S),.7),np.clip(.4+.6*h,0,1))
+    if n=='tnt':   # a pine crate with steel straps and a painted burst
+        v=yy*5; row=np.floor(v); e=np.minimum(v%1,1-v%1)/5; gap=np.clip((e-.002)/.004,0,1); tone=np.array([.92,1.06,.97,1.1,.9])[np.minimum(row,4).astype(int)]; g=np.sin((yy*70+noise(n,2.5)*1.1+row*3)*2*np.pi)*.5+.5
+        a=np.array((.56,.41,.23))*((tone*(.82+.20*g+.05*noise(n,30))*(.35+.65*gap))[...,None]); h=.5*gap+.03*g; r=np.full((S,S),.8)
+        dx=xx-.5; im=Image.new('L',(S*2,S*2)); tip=[(.29,.115,.20,.115)[k%4] for k in range(32)]; ImageDraw.Draw(im).polygon([(S+2*S*t*np.cos(k*np.pi/16),S+2*S*t*np.sin(k*np.pi/16)) for k,t in enumerate(tip)],fill=255); ink=np.asarray(im.resize((S,S),Image.LANCZOS))/255.*np.clip((np.hypot(dx,yy-.5)-.05)/.004,0,1)*(.93+.04*np.clip(noise(n,6),-1,1)); a=a*(1-ink[...,None])+np.array((.05,.16,.19))*ink[...,None]
+        q=np.abs(dx); s=(np.clip((.455-q)/.004,0,1)*np.clip((q-.355)/.004,0,1)); a=a*(1-s[...,None])+(np.array((.17,.18,.19))*(1+.10*noise(n,20))[...,None])*s[...,None]; h=h*(1-s)+.85*s; r=r*(1-s)+.5*s
+        for by in (.1,.5,.9): b=np.clip((.018-np.hypot(q-.405,yy-by))/.004,0,1); h=h+b*.4; a=a*(1+.5*b[...,None])
+        return save(n,a,h,nrm_from_h(nd.gaussian_filter(h,2,mode='wrap'),2.5),r,np.clip(.55+.45*gap+.4*s,0,1))
     if n=='smooth':
         k=noise(n,3)*.012+noise(n,40)*.018; return save(n,np.repeat((.8+k)[...,None],3,-1),.5+k,nrm_from_h(k,.6),.55+noise(n,20)*.03,np.ones((S,S)))
     if n=='fluted':
